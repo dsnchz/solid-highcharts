@@ -2,23 +2,6 @@
   "name": "@dschz/solid-highcharts",
   "version": "0.2.0",
   "description": "SolidJS wrapper for Highcharts",
-  "type": "module",
-  "author": "Daniel Sanchez <dsanc89@icloud.com>",
-  "license": "MIT",
-  "homepage": "https://github.com/dsnchz/solid-highcharts#readme",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/dsnchz/solid-highcharts.git"
-  },
-  "bugs": {
-    "url": "https://github.com/dsnchz/solid-highcharts/issues"
-  },
-  "publishConfig": {
-    "access": "public"
-  },
-  "files": [
-    "dist"
-  ],
   "keywords": [
     "accessibility",
     "candlestick",
@@ -49,10 +32,25 @@
     "visualization",
     "wrapper"
   ],
+  "homepage": "https://github.com/dsnchz/solid-highcharts#readme",
+  "bugs": {
+    "url": "https://github.com/dsnchz/solid-highcharts/issues"
+  },
+  "license": "MIT",
+  "author": "Daniel Sanchez <dsanc89@icloud.com>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dsnchz/solid-highcharts.git"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
   "browser": {},
+  "types": "./dist/index.d.ts",
+  "typesVersions": {},
   "exports": {
     "solid": "./dist/index.jsx",
     "import": {
@@ -60,13 +58,15 @@
       "default": "./dist/index.js"
     }
   },
-  "typesVersions": {},
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsup",
     "build:watch": "tsup --watch",
     "dev": "vite",
-    "format": "prettier . --check",
-    "format:fix": "prettier . --write",
+    "format": "oxfmt --check",
+    "format:fix": "oxfmt",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "pkg:changeset": "changeset",
@@ -96,7 +96,7 @@
     "highcharts": "^12.2.0",
     "jiti": "^2.4.2",
     "jsdom": "^26.1.0",
-    "prettier": "^3.5.3",
+    "oxfmt": "^0.60.0",
     "solid-js": "^1.9.6",
     "tailwindcss": "^4.1.5",
     "tsup": "^8.4.0",
