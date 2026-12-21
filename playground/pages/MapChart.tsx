@@ -2,6 +2,7 @@
 import Highcharts from "highcharts/esm/highmaps";
 import "highcharts/esm/modules/accessibility";
 
+import { tryCatch } from "@dschz/try-catch";
 import { createSignal, For, onSettled } from "solid-js";
 
 import { createMapChart } from "../../src/index";
@@ -56,7 +57,7 @@ export const MapChartPage = () => {
     setIsLoading(true);
     setError(null);
 
-    try {
+    const [err, loaded] = await tryCatch(async () => {
       const response = await fetch(
         `https://code.highcharts.com/mapdata/${mapOption.key}.topo.json`,
       );
@@ -76,14 +77,17 @@ export const MapChartPage = () => {
         value: Math.floor(Math.random() * 100) + 1, // Random sample data
       }));
 
-      setMapData(topology);
-      setChartData(data);
-    } catch (err) {
+      return { topology, data };
+    });
+
+    if (err) {
       console.error("Error loading map:", err);
-      setError(err instanceof Error ? err.message : "Failed to load map data");
-    } finally {
-      setIsLoading(false);
+      setError(err.message);
+    } else {
+      setMapData(loaded.topology);
+      setChartData(loaded.data);
     }
+    setIsLoading(false);
   };
 
   const changeMap = (mapOption: MapOption) => {
