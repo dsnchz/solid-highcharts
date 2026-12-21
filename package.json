@@ -79,6 +79,7 @@
     "start:server": "bun run server/index.ts",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
+    "test:hydration": "vitest run --config vite.config.hydration-server.ts && vitest run --config vite.config.hydration.ts",
     "typecheck": "tsc --noEmit",
     "typecheck:lib": "tsc --noEmit -p tsconfig.lib.json"
   },

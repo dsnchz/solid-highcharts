@@ -4,8 +4,15 @@ import path from "path";
 import { defineConfig as defineViteConfig, mergeConfig } from "vite";
 import { configDefaults, defineConfig as defineVitestConfig } from "vitest/config";
 
-const TEST_EXCLUDES = [...configDefaults.exclude, "src/index.tsx", "playground", "server"];
-const COVERAGE_EXCLUDE = [...TEST_EXCLUDES, "**/*.test.{ts,tsx}"];
+const TEST_EXCLUDES = [
+  ...configDefaults.exclude,
+  "src/index.tsx",
+  "playground",
+  "server",
+  // The hydration lane has its own configs (vite.config.hydration*.ts).
+  "src/**/*.hydration*.test.{ts,tsx}",
+];
+const COVERAGE_EXCLUDE = [...TEST_EXCLUDES, "src/__tests__/**"];
 
 const viteConfig = defineViteConfig(({ command, isPreview }) => ({
   // `vite build` builds the playground, which GitHub Pages serves under /solid-highcharts/, and

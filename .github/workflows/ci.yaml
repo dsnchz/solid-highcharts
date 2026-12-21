@@ -35,6 +35,8 @@ jobs:
         run: bun run format
       - name: Run Tests
         run: bun run test:cov
+      - name: Run Hydration Tests
+        run: bun run test:hydration
 
   highcharts-compat:
     # The dev dependency is the newest Highcharts; this keeps the oldest supported one working.
@@ -64,3 +66,5 @@ jobs:
         run: bun run typecheck:lib
       - name: Run Tests
         run: bun run test
+      - name: Run Hydration Tests
+        run: bun run test:hydration
