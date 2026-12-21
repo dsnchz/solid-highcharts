@@ -65,6 +65,7 @@
     "build": "tsdown",
     "build:watch": "tsdown --watch",
     "build:playground": "vite build",
+    "check:package": "bun scripts/check-package.ts",
     "dev": "vite",
     "format": "oxfmt --check",
     "format:fix": "oxfmt",
