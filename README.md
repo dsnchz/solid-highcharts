@@ -6,7 +6,7 @@
 
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![SolidJS](https://img.shields.io/badge/solid--js-2.0.0+-blue?style=flat-square)](https://github.com/solidjs/solid)
-[![Highcharts](https://img.shields.io/badge/highcharts-12.0.0+-orange?style=flat-square)](https://github.com/highcharts/highcharts)
+[![Highcharts](https://img.shields.io/badge/highcharts-12.0.1+-orange?style=flat-square)](https://github.com/highcharts/highcharts)
 [![npm version](https://img.shields.io/npm/v/@dschz/solid-highcharts?color=blue)](https://www.npmjs.com/package/@dschz/solid-highcharts)
 [![Bundle Size](https://img.shields.io/bundlephobia/minzip/@dschz/solid-highcharts)](https://bundlephobia.com/package/@dschz/solid-highcharts)
 [![JSR](https://jsr.io/badges/@dschz/solid-highcharts/score)](https://jsr.io/@dschz/solid-highcharts)
@@ -69,7 +69,7 @@ bun install solid-js @solidjs/web highcharts @dschz/solid-highcharts
 >
 > - `solid-js` (^2.0.0)
 > - `@solidjs/web` (^2.0.0)
-> - `highcharts` (>=12.0.0)
+> - `highcharts` (>=12.0.1; the 12.0.0 npm package is missing `highcharts.js` and its types)
 >
 > On Solid 1.x, use the 0.2.x line: `@dschz/solid-highcharts@^0.2.0`.
 
@@ -79,7 +79,7 @@ All Highcharts functionality is available from the single `highcharts` package v
 
 **⚠️ Important: Import order matters!** Highcharts modules must be imported after the core module.
 
-**📦 Highcharts v12+**: As of Highcharts version 12, you should use ESM import paths for better compatibility and tree-shaking. The examples below show the recommended ESM imports.
+**📦 Highcharts v12.2+**: Highcharts 12.2.0 added the `highcharts/esm/...` import paths, which are recommended for better compatibility and tree-shaking. The examples below use them. On 12.0.1 through 12.1.x these paths do not exist; use the UMD imports further down.
 
 ```tsx
 // Core Highcharts (standard charts) - ESM import
@@ -102,10 +102,10 @@ import "highcharts/esm/modules/export-data";
 
 See this [post](https://www.highcharts.com/docs/getting-started/version-12) for more details.
 
-**Legacy UMD imports** (pre-v12) are still supported but ESM is recommended:
+**UMD imports** work on every supported version and are the only option before 12.2.0; from 12.2.0 on, ESM is recommended:
 
 ```tsx
-// Legacy UMD imports (still works but not recommended)
+// UMD imports (required before 12.2.0)
 import Highcharts from "highcharts";
 import HighchartsStock from "highcharts/highstock";
 import HighchartsMaps from "highcharts/highmaps";

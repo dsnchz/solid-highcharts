@@ -8,7 +8,7 @@
   },
   "imports": {
     "@solidjs/web": "npm:@solidjs/web@^2.0.0",
-    "highcharts": "npm:highcharts@>=12.0.0",
+    "highcharts": "npm:highcharts@>=12.0.1",
     "solid-js": "npm:solid-js@^2.0.0"
   },
   "publish": {
