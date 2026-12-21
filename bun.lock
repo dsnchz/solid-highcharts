@@ -4,9 +4,11 @@
   "workspaces": {
     "": {
       "name": "template-solidjs-library",
+      "dependencies": {
+        "@dschz/try-catch": "1.2.2",
+      },
       "devDependencies": {
         "@changesets/cli": "3.2.0",
-        "@dschz/try-catch": "1.2.2",
         "@eslint/js": "10.0.1",
         "@solidjs/compiler": "2.0.5",
         "@solidjs/router": "2.0.1",
@@ -26,6 +28,7 @@
         "highcharts": "13.1.1",
         "jiti": "2.7.0",
         "jsdom": "31.3.0",
+        "jsr": "0.16.1",
         "oxfmt": "0.83.0",
         "solid-js": "2.0.6",
         "tailwindcss": "4.3.5",
@@ -535,6 +538,8 @@
 
     "jsonc-parser": ["jsonc-parser@3.3.1", "", {}, "sha512-HUgH65KyejrUFPvHFPbqOY0rsFip3Bo5wb4ngvdi1EpCYWUQDC5V+Y7mZws+DLkr4M//zQJoanu1SP+87Dv1oQ=="],
 
+    "jsr": ["jsr@0.16.1", "", { "dependencies": { "node-stream-zip": "^1.15.0" }, "bin": { "jsr": "dist/bin.js" } }, "sha512-a2BCF8RTDRmyijQfMIulEuzqNVFvUxKm7MgCijtNMuapV2O5qeI59ifvxH1+iQ6jcsFAkJXsxOlwrnGP11lFVw=="],
+
     "kebab-case": ["kebab-case@1.0.2", "", {}, "sha512-7n6wXq4gNgBELfDCpzKc+mRrZFs7D+wgfF5WRFLNAr4DA/qtr9Js8uOAVAfHhuLMfAcQ0pRKqbpjx+TcJVdE1Q=="],
 
     "keyv": ["keyv@5.6.0", "", { "dependencies": { "@keyv/serialize": "^1.1.1" } }, "sha512-CYDD3SOtsHtyXeEORYRx2qBtpDJFjRTGXUtmNEMGyzYOKj1TE3tycdlho7kA1Ufx9OYWZzg52QFBGALTirzDSw=="],
@@ -592,6 +597,8 @@
     "napi-windows-process-start-time": ["napi-windows-process-start-time@0.1.0", "", { "os": "win32", "cpu": [ "x64", "arm64", ] }, "sha512-zHxhzKsIFu3elch3eFw69WEUGc79DFhbc3nD/WEOzWL/pFFLZRW13EHnuO0c+0YjncE5uCaS9ICHxOBXkb6vPw=="],
 
     "natural-compare": ["natural-compare@1.4.0", "", {}, "sha512-OWND8ei3VtNC9h7V60qff3SVobHr996CTwgxubgyQYEpg290h9J0buyECNNJexkFm5sOajh5G116RYA1c8ZMSw=="],
+
+    "node-stream-zip": ["node-stream-zip@1.17.0", "", {}, "sha512-+jPSSbGsth/YEq/5DbqkE+egYT+LfcOYBwtq8ZMOSYzdsBgw9hmjHGyQb1cE6OWrYVaS3lmBTNTf/7vBR0G8nQ=="],
 
     "obug": ["obug@3.0.0", "", {}, "sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw=="],
 

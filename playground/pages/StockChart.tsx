@@ -50,7 +50,7 @@ const fetchStockData = (): Promise<StockData> => {
 
 export const StockChartPage = () => {
   const [request, setRequest] = createSignal(0);
-  // Async data, passed straight to the chart: it is created at once, shows Highcharts' loading
+  // Async data, passed straight to the chart: its frame shows under Highcharts' loading
   // label until the first response, and keeps its series while a refresh is on the way.
   const stock = createMemo(() => {
     request();

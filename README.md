@@ -21,7 +21,7 @@
 
 - ✅ Fully reactive SolidJS 2.0 wrapper around Highcharts: every option is a prop, and a change updates the chart in place
 - 🏗️ All Highcharts variants: Core, Stock, Maps and Gantt
-- ⏳ Async-ready: pass pending async data straight in. The chart is created at once, shows Highcharts' loading label until the data lands, and keeps its series during a refetch
+- ⏳ Async-ready: pass pending async data straight in. The chart's frame shows under Highcharts' loading label until the data lands, and the chart keeps its series during a refetch
 - 🚧 Works with `<Loading>` and `<Errored>`: a failed load goes to your error boundary, and a retry brings the same chart back
 - 🖥️ Server-rendering ready: renders on the server; the chart draws in the browser
 - 💻 TypeScript support out of the box, typed on Highcharts' own `Options`
@@ -174,7 +174,8 @@ Props are tracked one by one. When any Highcharts option changes, the chart is u
 | Unmounting the component                                | `chart.destroy()`                                                                                         |
 
 - Updates are one to one (`chart.update`'s `oneToOne` argument): series, axes and annotations are matched against the new arrays, so an item you leave out is removed from the chart.
-- Highcharts merges an update into the chart's current options. A prop that becomes `undefined` leaves that option as it was; pass the value you want instead (`yAxis={{ visible: false }}`).
+- Highcharts merges an update into the chart's current options. A prop that becomes `undefined` is left out of the update, so that option stays as it was; pass the value you want instead (`yAxis={{ visible: false }}`).
+- Highcharts settles some things only when it creates a chart: a `bar` series inverts it, `gauge` and polar series shape it. Series of such a type that arrive by update, on a chart created without them, do not: set [`chart.type`](https://api.highcharts.com/highcharts/chart.type) or [`chart.inverted`](https://api.highcharts.com/highcharts/chart.inverted) from the start. (Async series are not an update: see [Async Data](#-async-data).)
 - Writes made in the same tick are applied together, as one `chart.update` (Solid 2.0 batches writes until the next microtask).
 - Signals read in `onCreateChart` or in a Highcharts event handler (`chart.events.load`, ...) are read once, without tracking.
 
@@ -185,14 +186,16 @@ A store passed as an option is read by Highcharts outside of Solid's tracking, s
 ```tsx
 import { createStore, deep } from "solid-js";
 
-const [state, setState] = createStore({ series: [{ type: "line", data: [1, 2, 3] }] });
+const [state, setState] = createStore<{ series: Highcharts.SeriesOptionsType[] }>({
+  series: [{ type: "line", data: [1, 2, 3] }],
+});
 
 <Chart series={deep(state.series)} />;
 ```
 
 ## ⏳ Async Data
 
-Pass async values straight in. The chart is created at once, and its series are drawn when they land:
+Pass async values straight in. The chart's frame shows at once, and the chart is created when its series land:
 
 ```tsx
 import { createMemo, Errored } from "solid-js";
@@ -204,19 +207,20 @@ const series = createMemo(() => fetchSeries(symbol())); // returns a Promise
 </Errored>;
 ```
 
-- **First load.** The chart is created without series and shows Highcharts' own loading label until they land. The label's text is the [`lang.loading`](https://api.highcharts.com/highcharts/lang.loading) option and its look the [`loading`](https://api.highcharts.com/highcharts/loading) option.
+- **First load.** While the series load, the container shows a placeholder: the chart's own frame (title, legend, your other options) under Highcharts' loading label. The label's text is the [`lang.loading`](https://api.highcharts.com/highcharts/lang.loading) option and its look the [`loading`](https://api.highcharts.com/highcharts/loading) option. When the series land, the chart is created with all of its options, exactly as if they had been there from the start, and replaces the placeholder. `onCreateChart` and the chart's events (`chart.events.load`, ...) belong to the chart: the placeholder triggers none of them.
 - **Refetch.** The chart keeps its series until the new ones land, without the label. For an indicator of your own, `isPending(() => series())` is true while a refetch is on the way. Read it under a `<Loading>`: before the first value it suspends, like any read of the value outside the chart.
 - **Anything inside `series` counts.** With `series={[{ type: "line", data: points() }]}`, pending `points()` are pending series.
+- **The first value decides.** The placeholder is for series that have never had a value. A `series` prop that starts out without one (`series={enabled() ? series() : undefined}`) creates the chart, and an async source attached later is a refetch: the chart stays as it is until the series land.
 - **Other options.** A pending option other than `series` (`title`, `xAxis`, `chart`, ...) delays creating the chart until it has a value: Highcharts reads several of them only when a chart is created. Until then the container is rendered empty, so give it a height.
 
 ### Where a `<Loading>` boundary goes
 
 The chart has no children, so there is no boundary to place inside it: the chart shows its own loading state. Whether a `<Loading>` around the chart shows its fallback depends on where the async value is read.
 
-| You write                                                                                                            | While the first value loads                                                                      |
-| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `<Chart series={series()} />`, with or without a `<Loading>` around it                                               | The chart, under Highcharts' loading label. A surrounding `<Loading>` does not show its fallback |
-| `<Loading fallback={<Spinner />}>`<br>`<Show when={series()}>{(s) => <Chart series={s()} />}</Show>`<br>`</Loading>` | The fallback. The chart is created when the value lands, with its series and without the label   |
+| You write                                                                                                            | While the first value loads                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `<Chart series={series()} />`, with or without a `<Loading>` around it                                               | The placeholder: the chart's frame under Highcharts' loading label. A surrounding `<Loading>` does not show its fallback |
+| `<Loading fallback={<Spinner />}>`<br>`<Show when={series()}>{(s) => <Chart series={s()} />}</Show>`<br>`</Loading>` | The fallback. The chart is created when the value lands, with no placeholder                                             |
 
 - The chart reads its options in an effect, and effects never suspend a boundary. `class` and `style` are the exception: Solid renders them, so a pending value there does suspend.
 - After the first load a boundary does not show its fallback again, so both forms keep the chart on screen during a refetch.
@@ -226,16 +230,19 @@ The chart has no children, so there is no boundary to place inside it: the chart
 
 - A rejected async option, on first load or on a refetch, goes to the nearest `<Errored>`, whose fallback replaces the chart.
 - So does an error Highcharts throws while creating or updating the chart, such as [error #17](https://www.highcharts.com/errors/17/) for a series type whose module is not imported.
-- The chart is not destroyed while the fallback is shown. `reset()` asks the failed source again, and when it answers the same chart is back, updated. The chart is destroyed when the component unmounts.
+- A chart that had loaded is not destroyed while the fallback is shown. `reset()` asks the failed source again, and when it answers the same chart is back, updated. The chart is destroyed when the component unmounts.
+- A chart Highcharts failed to create is cleaned out of Highcharts' registry, so retries do not pile up.
 - With no `<Errored>` above the chart, Solid halts the app (`REACTIVITY_HALTED`), as it does for any unhandled error. Wrap charts that take async options in one.
 
 ## 🖥️ Server-Side Rendering
 
-Highcharts draws into the DOM, so the chart itself is created in the browser. On the server the component renders its container (`<div class="solid-highcharts">`, with your `class` and `style`). Give it a height so the page does not shift when the chart appears.
+The components render on the server and hydrate. Highcharts draws into the DOM, so the chart itself is created in the browser: the server renders its container (`<div class="solid-highcharts">`, with your `class` and `style`), and after hydration the chart is created inside that same element. Give the container a height so the page does not shift when the chart appears.
 
 - `@solidjs/vite-plugin` resolves the package's `solid` export condition and compiles the library for the server and the browser.
-- Chart options are read on the server too, where Solid runs every effect's computation. A streamed render waits for async options and sends their values to the browser with the page, as it does for any async value. The options themselves are not serialized, so functions in them (formatters, event handlers) are fine.
+- Chart options are read on the server too, where Solid runs every effect's computation. The options themselves are not serialized, so functions in them (formatters, event handlers) are fine.
+- Async series: a streamed render waits for them and sends their values to the browser with the page, as it does for any async value. `renderToString` does not wait: it renders the container, and the browser shows the placeholder until the series land.
 - `ref` and `onCreateChart` run in the browser only.
+- Highcharts itself can be imported on the server. Before Highcharts 12.2, `Highcharts.setOptions` needs the DOM, so on those versions call it in the browser only.
 
 Without the `solid` condition (other server setups, or the JSR package), the prebuilt build is browser-only and must not be imported on the server. Put the chart in a module of your own and load it with `clientOnly`:
 
@@ -279,13 +286,13 @@ Each factory has the signature `(HighchartsModule) => HighchartsComponent`. See 
 
 Every component accepts all of [`Highcharts.Options`](https://api.highcharts.com/highcharts/) as props, plus:
 
-| Prop            | Type                                         | Description                                                                                                              |
-| --------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `animation`     | `boolean \| Partial<AnimationOptionsObject>` | How updates animate; passed to `chart.update`. Default `true` (an explicit `undefined` means `true` too)                 |
-| `class`         | `string`                                     | Classes for the container, added after `solid-highcharts`                                                                |
-| `style`         | `JSX.CSSProperties`                          | Styles for the container                                                                                                 |
-| `ref`           | `JSX.Ref<HTMLDivElement>`                    | The container: a variable, a callback, or an array of them. Called once it is mounted, before the chart is created in it |
-| `onCreateChart` | `Highcharts.ChartCallbackFunction`           | Receives the chart instance. Passed to the Highcharts constructor as its callback                                        |
+| Prop            | Type                                         | Description                                                                                                                      |
+| --------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `animation`     | `boolean \| Partial<AnimationOptionsObject>` | How updates animate; passed to `chart.update`. Default `true` (an explicit `undefined` means `true` too)                         |
+| `class`         | `string`                                     | Classes for the container, added after `solid-highcharts`                                                                        |
+| `style`         | `JSX.CSSProperties`                          | Styles for the container                                                                                                         |
+| `ref`           | `JSX.Ref<HTMLDivElement>`                    | The container: a variable, a callback, or an array of them. Called once it is mounted, before the chart is created in it         |
+| `onCreateChart` | `Highcharts.ChartCallbackFunction`           | Receives the chart instance. Passed to the Highcharts constructor as its callback. With async series, runs once they have landed |
 
 ```tsx
 let container!: HTMLDivElement;
@@ -475,7 +482,7 @@ const series = createMemo(() => buildSeries(rows()));
 
 **New in 1.0**
 
-- Async data: any option accepts a pending async value. With pending `series` the chart is created at once, under Highcharts' loading label, and a refetch keeps the chart (see [Async Data](#-async-data)).
+- Async data: any option accepts a pending async value. With pending `series` the chart's frame shows under Highcharts' loading label until they land, and a refetch keeps the chart (see [Async Data](#-async-data)).
 - `<Errored>` support: a rejected async option, or an error Highcharts throws, goes to the nearest boundary, and `reset()` brings the same chart back.
 - The package ships a `solid` export condition (the JSX-preserved source), so bundlers with Solid's compiler (`@solidjs/vite-plugin`) compile the library for your target, and it renders on the server (see [Server-Side Rendering](#️-server-side-rendering)).
 - Highcharts 13 is supported and tested alongside Highcharts 12.

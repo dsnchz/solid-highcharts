@@ -20,7 +20,9 @@ export type HighchartsCoreModule = typeof import("highcharts");
  * const StockChart = createStockChart(Highcharts);
  * ```
  */
-export type HighchartsStockModule = typeof import("highcharts/highstock");
+// The `.js` extension (here and below) lets `nodenext` resolution find the module too:
+// Highcharts has no `exports` map, so Node-style resolution needs the file name.
+export type HighchartsStockModule = typeof import("highcharts/highstock.js");
 
 /**
  * Represents the Highcharts Maps module type.
@@ -32,7 +34,7 @@ export type HighchartsStockModule = typeof import("highcharts/highstock");
  * const MapChart = createMapChart(Highcharts);
  * ```
  */
-export type HighchartsMapModule = typeof import("highcharts/highmaps");
+export type HighchartsMapModule = typeof import("highcharts/highmaps.js");
 
 /**
  * Represents the Highcharts Gantt module type.
@@ -44,7 +46,7 @@ export type HighchartsMapModule = typeof import("highcharts/highmaps");
  * const GanttChart = createGanttChart(Highcharts);
  * ```
  */
-export type HighchartsGanttModule = typeof import("highcharts/highcharts-gantt");
+export type HighchartsGanttModule = typeof import("highcharts/highcharts-gantt.js");
 
 /**
  * Union type representing any supported Highcharts module.

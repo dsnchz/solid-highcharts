@@ -1,7 +1,7 @@
 import { render } from "@solidjs/testing-library";
 import type * as Highcharts from "highcharts";
 import { createSignal, flush } from "solid-js";
-import { beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { createChartComponent, type HighchartsConstructor } from "../createChartComponent";
 import type { HighchartsModule } from "../types";
@@ -37,6 +37,8 @@ const MockHighchartsModule = {
   mapChart: vi.fn(() => mockChart),
   ganttChart: vi.fn(() => mockChart),
   Chart: vi.fn(() => mockChart),
+  // Highcharts' registry of live charts.
+  charts: [],
   SVGRenderer: vi.fn(),
   VMLRenderer: vi.fn(),
   color: vi.fn(),
@@ -235,6 +237,28 @@ describe("createChartComponent", () => {
     expect(mockChart.update).toHaveBeenLastCalledWith(defaultOptions, true, true, true);
   });
 
+  test("a prop that becomes undefined is left out of the update", () => {
+    const Chart = createChartComponent(MockHighchartsModule);
+    const [subtitle, setSubtitle] = createSignal<Highcharts.SubtitleOptions | undefined>({
+      text: "Shown",
+    });
+
+    render(() => <Chart {...defaultOptions} subtitle={subtitle()} />);
+
+    expect(MockHighchartsModule.chart).toHaveBeenCalledWith(
+      expect.anything(),
+      { ...defaultOptions, subtitle: { text: "Shown" } },
+      undefined,
+    );
+
+    setSubtitle(undefined);
+    flush();
+
+    // Not `subtitle: undefined`: Highcharts throws on that for some options.
+    expect(vi.mocked(mockChart.update).mock.calls[0]![0]).toStrictEqual(defaultOptions);
+  });
+
+  // The assertion on diagnostics is setupTests.ts's: it fails any test that logs one.
   test("callbacks Highcharts runs may read signals without a Solid diagnostic", () => {
     const Chart = createChartComponent(MockHighchartsModule);
     const [label, setLabel] = createSignal("first");
@@ -246,8 +270,6 @@ describe("createChartComponent", () => {
     vi.mocked(mockChart.update).mockImplementation((options) => {
       (options.chart?.events?.redraw as (() => void) | undefined)?.();
     });
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    onTestFinished(() => warn.mockRestore());
 
     render(() => (
       <Chart
@@ -261,7 +283,6 @@ describe("createChartComponent", () => {
     flush();
 
     expect(seen).toEqual(["first", "second"]);
-    expect(warn).not.toHaveBeenCalled();
   });
 
   test("destroys the chart when unmounting", () => {

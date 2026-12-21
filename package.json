@@ -82,9 +82,11 @@
     "typecheck": "tsc --noEmit",
     "typecheck:lib": "tsc --noEmit -p tsconfig.lib.json"
   },
+  "dependencies": {
+    "@dschz/try-catch": "1.2.2"
+  },
   "devDependencies": {
     "@changesets/cli": "3.2.0",
-    "@dschz/try-catch": "1.2.2",
     "@eslint/js": "10.0.1",
     "@solidjs/compiler": "2.0.5",
     "@solidjs/router": "2.0.1",
@@ -104,6 +106,7 @@
     "highcharts": "13.1.1",
     "jiti": "2.7.0",
     "jsdom": "31.3.0",
+    "jsr": "0.16.1",
     "oxfmt": "0.83.0",
     "solid-js": "2.0.6",
     "tailwindcss": "4.3.5",
