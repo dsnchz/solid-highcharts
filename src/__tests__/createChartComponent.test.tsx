@@ -1,6 +1,6 @@
-import { render, waitFor } from "@solidjs/testing-library";
+import { render } from "@solidjs/testing-library";
 import type * as Highcharts from "highcharts";
-import { createMemo, createSignal, Errored, flush } from "solid-js";
+import { createSignal, flush } from "solid-js";
 import { beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 
 import { createChartComponent, type HighchartsConstructor } from "../createChartComponent";
@@ -264,59 +264,6 @@ describe("createChartComponent", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  test("creates the chart once an async option resolves, then updates it on a refetch", async () => {
-    const Chart = createChartComponent(MockHighchartsModule);
-    const pending = [
-      Promise.withResolvers<Highcharts.SeriesOptionsType[]>(),
-      Promise.withResolvers<Highcharts.SeriesOptionsType[]>(),
-    ] as const;
-    const [request, setRequest] = createSignal<0 | 1>(0);
-    const series = createMemo(() => pending[request()].promise);
-
-    render(() => <Chart title={defaultOptions.title} series={series()} />);
-
-    expect(MockHighchartsModule.chart).not.toHaveBeenCalled();
-
-    pending[0].resolve([{ type: "line", data: [1] }]);
-    await waitFor(() => expect(MockHighchartsModule.chart).toHaveBeenCalledTimes(1));
-    expect(MockHighchartsModule.chart).toHaveBeenCalledWith(
-      expect.anything(),
-      { title: defaultOptions.title, series: [{ type: "line", data: [1] }] },
-      undefined,
-    );
-
-    setRequest(1);
-    flush();
-    // The chart keeps its current data while the refetch is pending.
-    expect(mockChart.update).not.toHaveBeenCalled();
-
-    pending[1].resolve([{ type: "line", data: [2] }]);
-    await waitFor(() => expect(mockChart.update).toHaveBeenCalledTimes(1));
-    expect(mockChart.update).toHaveBeenCalledWith(
-      { title: defaultOptions.title, series: [{ type: "line", data: [2] }] },
-      true,
-      true,
-      true,
-    );
-    expect(MockHighchartsModule.chart).toHaveBeenCalledTimes(1);
-  });
-
-  test("sends a rejected async option to the nearest Errored boundary", async () => {
-    const Chart = createChartComponent(MockHighchartsModule);
-    const series = createMemo(() =>
-      Promise.reject<Highcharts.SeriesOptionsType[]>(new Error("failed to load series")),
-    );
-
-    const { findByText } = render(() => (
-      <Errored fallback={(error) => <p>{(error() as Error).message}</p>}>
-        <Chart series={series()} />
-      </Errored>
-    ));
-
-    expect(await findByText("failed to load series")).toBeInTheDocument();
-    expect(MockHighchartsModule.chart).not.toHaveBeenCalled();
-  });
-
   test("destroys the chart when unmounting", () => {
     const Chart = createChartComponent(MockHighchartsModule, "chart");
     let chartInstance!: Highcharts.Chart;
@@ -336,18 +283,5 @@ describe("createChartComponent", () => {
     unmount();
 
     expect(chartInstance.destroy).toHaveBeenCalledTimes(1);
-  });
-
-  test("unmounting before the chart is created destroys nothing", () => {
-    const Chart = createChartComponent(MockHighchartsModule);
-    const series = createMemo(
-      () => Promise.withResolvers<Highcharts.SeriesOptionsType[]>().promise,
-    );
-
-    const { unmount } = render(() => <Chart series={series()} />);
-    unmount();
-
-    expect(MockHighchartsModule.chart).not.toHaveBeenCalled();
-    expect(mockChart.destroy).not.toHaveBeenCalled();
   });
 });

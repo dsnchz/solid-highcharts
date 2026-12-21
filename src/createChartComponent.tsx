@@ -1,10 +1,13 @@
 import type { JSX } from "@solidjs/web";
 import type { AnimationOptionsObject, Chart, ChartCallbackFunction, Options } from "highcharts";
-import { createEffect, omit, onCleanup, untrack } from "solid-js";
+import { createEffect, createMemo, omit, onCleanup, untrack } from "solid-js";
 
 import type { HighchartsModule } from "./types";
 
 const baseClass = "solid-highcharts";
+
+/** What `series` reads as while its async source has never produced a value. */
+const PENDING: unique symbol = Symbol("pending");
 
 /**
  * Supported Highcharts constructor types.
@@ -136,15 +139,32 @@ export const createChartComponent = (
   return (props: HighchartsComponentProps) => {
     let container!: HTMLDivElement;
     let chart: Chart | undefined;
+    // Whether Highcharts' loading label is up on this component's account.
+    let loadingShown = false;
 
-    // Everything that is not the component's own prop is a Highcharts option.
-    const options = omit(props, "style", "class", "ref", "animation", "onCreateChart");
+    // Everything that is not the component's own prop is a Highcharts option. `series` is read
+    // apart from the rest: it is the one option a chart is created without.
+    const options = omit(props, "style", "class", "ref", "animation", "onCreateChart", "series");
+
+    // Series that have never loaded read as PENDING instead of holding the effect below, so the
+    // chart is created at once and its series are added when they land. Once loaded, a refetch
+    // keeps the previous series until the new ones land. (The server has no first-load window:
+    // it waits for them, as it does for every async value.)
+    const series = createMemo<Options["series"] | typeof PENDING>(() => props.series, {
+      loadingValue: PENDING,
+    });
 
     // The first run creates the chart and later runs update it. Effects run once the container
     // is connected (Highcharts measures it) and wait for async options, which `onSettled` does not.
     createEffect(
-      // Spreading reads (and so tracks) every option prop.
-      () => ({ options: { ...options }, animation: props.animation ?? true }),
+      () => {
+        // Spreading reads (and so tracks) every other option prop; a pending one holds the effect.
+        const next: Options = { ...options };
+        const current = series();
+        const loading = current === PENDING;
+        if (!loading && current !== undefined) next.series = current;
+        return { options: next, loading, animation: props.animation ?? true };
+      },
       {
         // Untracked: Highcharts runs user callbacks (`onCreateChart`, chart event handlers) inside
         // these calls, and a signal read in one is a one-time read, not a missed dependency.
@@ -152,11 +172,17 @@ export const createChartComponent = (
           untrack(() => {
             if (chart) {
               chart.update(next.options, true, true, next.animation);
-              return;
+            } else {
+              applyRef(props.ref, container);
+              chart = HighchartsModule[constructor](container, next.options, props.onCreateChart);
             }
 
-            applyRef(props.ref, container);
-            chart = HighchartsModule[constructor](container, next.options, props.onCreateChart);
+            // Highcharts' own loading label stands in for the series until they first land.
+            if (next.loading !== loadingShown) {
+              loadingShown = next.loading;
+              if (next.loading) chart.showLoading();
+              else chart.hideLoading();
+            }
           }),
         // A rejected async option goes to the nearest <Errored> instead of being logged and skipped.
         error: (error) => {

@@ -1,6 +1,6 @@
-import { render } from "@solidjs/testing-library";
+import { render, waitFor } from "@solidjs/testing-library";
 import Highcharts from "highcharts";
-import { createSignal, flush } from "solid-js";
+import { createMemo, createSignal, flush } from "solid-js";
 import { describe, expect, test } from "vitest";
 
 import { createChart } from "../index";
@@ -37,5 +37,39 @@ describe("with real Highcharts", () => {
 
     // A destroyed chart leaves an empty slot in Highcharts' registry.
     expect(Highcharts.charts[chart.index]).toBeUndefined();
+  });
+
+  test("shows its loading label until async series land, then draws them", async () => {
+    const Chart = createChart(Highcharts);
+    const pending = Promise.withResolvers<Highcharts.SeriesOptionsType[]>();
+    const series = createMemo(() => pending.promise);
+    let chart!: Highcharts.Chart;
+
+    const { container } = render(() => (
+      <Chart
+        animation={false}
+        loading={{ showDuration: 0, hideDuration: 0 }}
+        title={{ text: "Async" }}
+        series={series()}
+        onCreateChart={(created) => (chart = created)}
+      />
+    ));
+
+    // The chart is there, without series, under Highcharts' loading label.
+    expect(container.querySelector(".highcharts-title")).toHaveTextContent("Async");
+    expect(chart.series).toHaveLength(0);
+    expect(container.querySelector(".highcharts-loading")).toHaveTextContent("Loading...");
+    expect(container.querySelector<HTMLElement>(".highcharts-loading")?.style.opacity).not.toBe(
+      "0",
+    );
+
+    pending.resolve([{ type: "line", data: [1, 2, 3] }]);
+    await waitFor(() => expect(chart.series).toHaveLength(1));
+
+    expect(chart.series[0]?.points.map((point) => point.y)).toEqual([1, 2, 3]);
+    // Highcharts 12 fades the label out even with a hideDuration of 0.
+    await waitFor(() =>
+      expect(container.querySelector<HTMLElement>(".highcharts-loading")?.style.opacity).toBe("0"),
+    );
   });
 });

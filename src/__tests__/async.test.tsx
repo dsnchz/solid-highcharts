@@ -1,0 +1,391 @@
+import { render, waitFor } from "@solidjs/testing-library";
+import type * as Highcharts from "highcharts";
+import { createMemo, createSignal, Errored, flush, Loading, Show } from "solid-js";
+import { describe, expect, test, vi } from "vitest";
+
+import { createChartComponent } from "../createChartComponent";
+import type { HighchartsModule } from "../types";
+
+type Series = Highcharts.SeriesOptionsType[];
+
+const line = (...data: number[]): Series => [{ type: "line", data }];
+
+/** A chart component over a mocked Highcharts, with the mocks to assert on. */
+const setup = () => {
+  const instance = {
+    update: vi.fn(),
+    destroy: vi.fn(),
+    showLoading: vi.fn(),
+    hideLoading: vi.fn(),
+  };
+  const create = vi.fn((_container: HTMLElement, _options: Highcharts.Options) => instance);
+  const Chart = createChartComponent({ chart: create } as unknown as HighchartsModule);
+  return { Chart, create, ...instance };
+};
+
+/** An async source whose requests the test settles by hand. */
+const createSource = <T,>() => {
+  const requests: PromiseWithResolvers<T>[] = [];
+  const [request, setRequest] = createSignal(0);
+  const value = createMemo(() => {
+    request();
+    const pending = Promise.withResolvers<T>();
+    requests.push(pending);
+    return pending.promise;
+  });
+  return {
+    value,
+    refetch: () => {
+      setRequest((n) => n + 1);
+      // Solid 2 applies writes on the next flush; drain it so the new request exists.
+      flush();
+    },
+    /** The request in flight. */
+    get current() {
+      return requests.at(-1)!;
+    },
+    get count() {
+      return requests.length;
+    },
+  };
+};
+
+/** An `<Errored>` fallback that shows the message and hands out `reset`. */
+const createFallback = () => {
+  let reset!: () => void;
+  return {
+    fallback: (error: () => unknown, onReset: () => void) => {
+      reset = onReset;
+      return <p>{(error() as Error).message}</p>;
+    },
+    reset: () => reset(),
+  };
+};
+
+describe("async options", () => {
+  test("pending series: the chart is created at once, with Highcharts' loading label", async () => {
+    const { Chart, create, update, showLoading, hideLoading } = setup();
+    const series = createSource<Series>();
+
+    render(() => <Chart title={{ text: "Sales" }} series={series.value()} />);
+
+    // Created without series, in the same pass as the render.
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create.mock.calls[0]![1]).toEqual({ title: { text: "Sales" } });
+    expect(showLoading).toHaveBeenCalledTimes(1);
+
+    series.current.resolve(line(1, 2));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+
+    expect(update).toHaveBeenCalledWith(
+      { title: { text: "Sales" }, series: line(1, 2) },
+      true,
+      true,
+      true,
+    );
+    expect(hideLoading).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  test("a refetch keeps the chart and its series, without the loading label", async () => {
+    const { Chart, create, update, showLoading, hideLoading } = setup();
+    const series = createSource<Series>();
+
+    render(() => <Chart series={series.value()} />);
+    series.current.resolve(line(1));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+
+    series.refetch();
+    expect(series.count).toBe(2);
+    // Nothing reaches the chart while the refetch is pending.
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(showLoading).toHaveBeenCalledTimes(1);
+
+    series.current.resolve(line(2));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+
+    expect(update).toHaveBeenLastCalledWith({ series: line(2) }, true, true, true);
+    expect(showLoading).toHaveBeenCalledTimes(1);
+    expect(hideLoading).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  test("series that are ready never show the loading label", () => {
+    const { Chart, create, showLoading, hideLoading } = setup();
+
+    render(() => <Chart series={line(1)} />);
+
+    expect(create.mock.calls[0]![1]).toEqual({ series: line(1) });
+    expect(showLoading).not.toHaveBeenCalled();
+    expect(hideLoading).not.toHaveBeenCalled();
+  });
+
+  test("a pending option other than series delays the chart", async () => {
+    const { Chart, create, showLoading } = setup();
+    const title = createSource<Highcharts.TitleOptions>();
+
+    const { container } = render(() => <Chart title={title.value()} />);
+
+    // The container is there; the chart is not.
+    expect(container.querySelector(".solid-highcharts")).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+
+    title.current.resolve({ text: "Sales" });
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+
+    // No `series` key for a prop that was never passed.
+    expect(create.mock.calls[0]![1]).toStrictEqual({ title: { text: "Sales" } });
+    expect(showLoading).not.toHaveBeenCalled();
+  });
+
+  test("unmounting before the chart is created destroys nothing", () => {
+    const { Chart, create, destroy } = setup();
+    const title = createSource<Highcharts.TitleOptions>();
+
+    const { unmount } = render(() => <Chart title={title.value()} />);
+    unmount();
+
+    expect(create).not.toHaveBeenCalled();
+    expect(destroy).not.toHaveBeenCalled();
+  });
+});
+
+describe("Loading boundaries", () => {
+  test("pending chart options do not show the fallback of a Loading around the chart", () => {
+    const { Chart, create } = setup();
+    const series = createSource<Series>();
+    const title = createSource<Highcharts.TitleOptions>();
+
+    const { container, queryByText } = render(() => (
+      <Loading fallback={<p>loading</p>}>
+        <Chart class="with-series" series={series.value()} />
+        <Chart class="with-title" title={title.value()} />
+      </Loading>
+    ));
+
+    expect(queryByText("loading")).not.toBeInTheDocument();
+    expect(container.querySelectorAll(".solid-highcharts")).toHaveLength(2);
+    // Pending series: created. Pending title: waiting.
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create.mock.calls[0]![0]).toHaveClass("with-series");
+  });
+
+  test("a value read outside the chart shows the fallback until it loads", async () => {
+    const { Chart, create, showLoading } = setup();
+    const series = createSource<Series>();
+
+    const { container, queryByText } = render(() => (
+      <Loading fallback={<p>loading</p>}>
+        <Show when={series.value()}>{(loaded) => <Chart series={loaded()} />}</Show>
+      </Loading>
+    ));
+
+    expect(queryByText("loading")).toBeInTheDocument();
+    expect(container.querySelector(".solid-highcharts")).not.toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+
+    series.current.resolve(line(1));
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+
+    expect(queryByText("loading")).not.toBeInTheDocument();
+    // Created with its series: no loading label.
+    expect(create.mock.calls[0]![1]).toEqual({ series: line(1) });
+    expect(showLoading).not.toHaveBeenCalled();
+  });
+
+  test("a chart under a boundary another component suspends is created when it resolves", async () => {
+    const { Chart, create } = setup();
+    const label = createSource<string>();
+    let connected: boolean | undefined;
+    create.mockImplementationOnce((target) => {
+      connected = target.isConnected;
+      return { update: vi.fn(), destroy: vi.fn(), showLoading: vi.fn(), hideLoading: vi.fn() };
+    });
+
+    const { queryByText } = render(() => (
+      <Loading fallback={<p>loading</p>}>
+        <Chart series={line(1)} />
+        <span>{label.value()}</span>
+      </Loading>
+    ));
+
+    expect(queryByText("loading")).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+
+    label.current.resolve("ready");
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+
+    // Highcharts measures its container, so it must be in the document by then.
+    expect(connected).toBe(true);
+    expect(queryByText("ready")).toBeInTheDocument();
+  });
+
+  test("a pending class suspends the boundary: Solid renders it, not the chart", async () => {
+    const { Chart, create } = setup();
+    const className = createSource<string>();
+
+    const { container, queryByText } = render(() => (
+      <Loading fallback={<p>loading</p>}>
+        <Chart class={className.value()} series={line(1)} />
+      </Loading>
+    ));
+
+    expect(queryByText("loading")).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+
+    className.current.resolve("loaded");
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+
+    expect(container.querySelector(".solid-highcharts")).toHaveClass("loaded");
+  });
+});
+
+describe("Errored boundaries", () => {
+  test("rejected series replace the chart with the fallback; reset brings the same chart back", async () => {
+    const { Chart, create, update, destroy, hideLoading } = setup();
+    const series = createSource<Series>();
+    const errored = createFallback();
+
+    const { container, queryByText, findByText } = render(() => (
+      <Errored fallback={errored.fallback}>
+        <Chart series={series.value()} />
+      </Errored>
+    ));
+    const chartContainer = container.querySelector(".solid-highcharts");
+    expect(create).toHaveBeenCalledTimes(1);
+
+    series.current.reject(new Error("failed to load"));
+    expect(await findByText("failed to load")).toBeInTheDocument();
+
+    // Out of the document, but not destroyed.
+    expect(chartContainer).not.toBeInTheDocument();
+    expect(destroy).not.toHaveBeenCalled();
+
+    // reset() asks the failed source again; the fallback stays until it answers.
+    errored.reset();
+    await waitFor(() => expect(series.count).toBe(2));
+    expect(queryByText("failed to load")).toBeInTheDocument();
+
+    series.current.resolve(line(3));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+
+    expect(queryByText("failed to load")).not.toBeInTheDocument();
+    expect(container.querySelector(".solid-highcharts")).toBe(chartContainer);
+    expect(update).toHaveBeenCalledWith({ series: line(3) }, true, true, true);
+    expect(hideLoading).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  test("a rejected refetch replaces a loaded chart with the fallback", async () => {
+    const { Chart, create, update, destroy } = setup();
+    const series = createSource<Series>();
+    const errored = createFallback();
+
+    const { queryByText, findByText, unmount } = render(() => (
+      <Errored fallback={errored.fallback}>
+        <Chart series={series.value()} />
+      </Errored>
+    ));
+    series.current.resolve(line(1));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+
+    series.refetch();
+    series.current.reject(new Error("refetch failed"));
+    expect(await findByText("refetch failed")).toBeInTheDocument();
+    expect(destroy).not.toHaveBeenCalled();
+
+    errored.reset();
+    await waitFor(() => expect(series.count).toBe(3));
+    series.current.resolve(line(2));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+
+    expect(queryByText("refetch failed")).not.toBeInTheDocument();
+    expect(update).toHaveBeenLastCalledWith({ series: line(2) }, true, true, true);
+    expect(create).toHaveBeenCalledTimes(1);
+
+    // The chart goes with the component.
+    unmount();
+    expect(destroy).toHaveBeenCalledTimes(1);
+  });
+
+  test("a rejected option other than series: the chart is created after reset", async () => {
+    const { Chart, create } = setup();
+    const title = createSource<Highcharts.TitleOptions>();
+    const errored = createFallback();
+
+    const { findByText } = render(() => (
+      <Errored fallback={errored.fallback}>
+        <Chart title={title.value()} series={line(1)} />
+      </Errored>
+    ));
+
+    title.current.reject(new Error("no title"));
+    expect(await findByText("no title")).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+
+    errored.reset();
+    await waitFor(() => expect(title.count).toBe(2));
+    title.current.resolve({ text: "Sales" });
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+
+    expect(create.mock.calls[0]![1]).toEqual({ title: { text: "Sales" }, series: line(1) });
+  });
+
+  test("unmounting while the fallback is shown destroys the chart", async () => {
+    const { Chart, destroy } = setup();
+    const series = createSource<Series>();
+    const errored = createFallback();
+
+    const { findByText, unmount } = render(() => (
+      <Errored fallback={errored.fallback}>
+        <Chart series={series.value()} />
+      </Errored>
+    ));
+    series.current.reject(new Error("failed to load"));
+    expect(await findByText("failed to load")).toBeInTheDocument();
+
+    unmount();
+
+    expect(destroy).toHaveBeenCalledTimes(1);
+  });
+
+  test("an error Highcharts throws while creating the chart goes to the boundary", async () => {
+    const { Chart, create } = setup();
+    create.mockImplementationOnce(() => {
+      throw new Error("Highcharts error #17");
+    });
+    const errored = createFallback();
+
+    const { queryByText, findByText } = render(() => (
+      <Errored fallback={errored.fallback}>
+        <Chart series={line(1)} />
+      </Errored>
+    ));
+
+    expect(await findByText("Highcharts error #17")).toBeInTheDocument();
+
+    // reset() tries again.
+    errored.reset();
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(2));
+    expect(queryByText("Highcharts error #17")).not.toBeInTheDocument();
+  });
+
+  test("an error Highcharts throws while updating the chart goes to the boundary", async () => {
+    const { Chart, update, destroy } = setup();
+    update.mockImplementationOnce(() => {
+      throw new Error("update failed");
+    });
+    const [data, setData] = createSignal([1]);
+    const errored = createFallback();
+
+    const { findByText } = render(() => (
+      <Errored fallback={errored.fallback}>
+        <Chart series={line(...data())} />
+      </Errored>
+    ));
+
+    setData([2]);
+    expect(await findByText("update failed")).toBeInTheDocument();
+    expect(destroy).not.toHaveBeenCalled();
+  });
+});
