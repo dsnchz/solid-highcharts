@@ -43,7 +43,11 @@ const PAGES: readonly Page[] = [
   },
 ];
 
-const Router = createRouter({ routes: [...PAGES] });
+const Router = createRouter({
+  // "/solid-highcharts" on GitHub Pages, "" in dev
+  base: import.meta.env.BASE_URL.replace(/\/$/, ""),
+  routes: [...PAGES],
+});
 
 const MainContent = (props: ParentProps) => {
   return <main class="flex-1 overflow-auto bg-gray-50">{props.children}</main>;

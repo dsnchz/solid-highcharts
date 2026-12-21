@@ -1,13 +1,16 @@
-import { useLocation } from "@solidjs/router";
+import { For } from "solid-js";
+
+import { withBase } from "./paths";
+
+const LINKS = [
+  { href: "/", label: "🏠 Home" },
+  { href: "/basic-charts", label: "📊 Basic Charts" },
+  { href: "/stock-charts", label: "📈 Stock Charts" },
+  { href: "/map-charts", label: "🗺️ Map Charts" },
+  { href: "/gantt-charts", label: "📅 Gantt Charts" },
+] as const;
 
 export const Navbar = () => {
-  const location = useLocation();
-
-  const getLinkClass = (path: string) => [
-    "block px-3 py-2 rounded-md hover:bg-gray-700 transition-colors",
-    location.pathname === path ? "bg-gray-700 text-white" : "text-gray-300 hover:text-white",
-  ];
-
   return (
     <nav class="bg-gray-800 text-white h-full flex flex-col">
       <div class="px-4 py-3 border-b border-gray-700">
@@ -16,25 +19,17 @@ export const Navbar = () => {
       </div>
 
       <div class="p-4 space-y-2 flex-1">
-        <a href="/" class={getLinkClass("/")}>
-          🏠 Home
-        </a>
-
-        <a href="/basic-charts" class={getLinkClass("/basic-charts")}>
-          📊 Basic Charts
-        </a>
-
-        <a href="/stock-charts" class={getLinkClass("/stock-charts")}>
-          📈 Stock Charts
-        </a>
-
-        <a href="/map-charts" class={getLinkClass("/map-charts")}>
-          🗺️ Map Charts
-        </a>
-
-        <a href="/gantt-charts" class={getLinkClass("/gantt-charts")}>
-          📅 Gantt Charts
-        </a>
+        <For each={LINKS}>
+          {(link) => (
+            // The router marks the link of the current page with aria-current="page".
+            <a
+              href={withBase(link.href)}
+              class="block px-3 py-2 rounded-md text-gray-300 hover:bg-gray-700 hover:text-white transition-colors aria-[current=page]:bg-gray-700 aria-[current=page]:text-white"
+            >
+              {link.label}
+            </a>
+          )}
+        </For>
       </div>
 
       <div class="p-4 border-t border-gray-700 mt-auto">

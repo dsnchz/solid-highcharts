@@ -1,3 +1,5 @@
+import { withBase } from "../paths";
+
 export const Home = () => {
   return (
     <div class="p-8 max-w-4xl mx-auto">
@@ -11,7 +13,7 @@ export const Home = () => {
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
         <a
-          href="/basic-charts"
+          href={withBase("/basic-charts")}
           class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow border-l-4 border-blue-500"
         >
           <div class="flex items-center mb-3">
@@ -31,7 +33,7 @@ export const Home = () => {
         </a>
 
         <a
-          href="/stock-charts"
+          href={withBase("/stock-charts")}
           class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow border-l-4 border-green-500"
         >
           <div class="flex items-center mb-3">
@@ -50,7 +52,7 @@ export const Home = () => {
         </a>
 
         <a
-          href="/map-charts"
+          href={withBase("/map-charts")}
           class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow border-l-4 border-purple-500"
         >
           <div class="flex items-center mb-3">
@@ -69,7 +71,7 @@ export const Home = () => {
         </a>
 
         <a
-          href="/gantt-charts"
+          href={withBase("/gantt-charts")}
           class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow border-l-4 border-indigo-500"
         >
           <div class="flex items-center mb-3">

@@ -7,7 +7,10 @@ import { configDefaults, defineConfig as defineVitestConfig } from "vitest/confi
 const TEST_EXCLUDES = [...configDefaults.exclude, "src/index.tsx", "playground", "server"];
 const COVERAGE_EXCLUDE = [...TEST_EXCLUDES, "**/*.test.{ts,tsx}"];
 
-const viteConfig = defineViteConfig({
+const viteConfig = defineViteConfig(({ command, isPreview }) => ({
+  // `vite build` builds the playground, which GitHub Pages serves under /solid-highcharts/, and
+  // `vite preview` serves that build the same way. (The library itself is built by tsdown, into dist.)
+  base: command === "build" || isPreview ? "/solid-highcharts/" : "/",
   plugins: [tailwindcss(), solidPlugin()],
   server: {
     port: 3000,
@@ -17,6 +20,7 @@ const viteConfig = defineViteConfig({
   },
   build: {
     target: "esnext",
+    outDir: "playground/dist",
   },
   resolve: {
     conditions: ["development", "browser"],
@@ -24,7 +28,7 @@ const viteConfig = defineViteConfig({
       "~": path.resolve(import.meta.dirname, "./src"),
     },
   },
-});
+}));
 
 const vitestConfig = defineVitestConfig({
   test: {
@@ -67,4 +71,4 @@ const vitestConfig = defineVitestConfig({
   },
 });
 
-export default mergeConfig(viteConfig, vitestConfig);
+export default defineViteConfig((env) => mergeConfig(viteConfig(env), vitestConfig));
