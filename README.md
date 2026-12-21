@@ -5,24 +5,28 @@
 # @dschz/solid-highcharts
 
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![SolidJS](https://img.shields.io/badge/solid--js-2.0.0+-blue?style=flat-square)](https://github.com/solidjs/solid)
-[![Highcharts](https://img.shields.io/badge/highcharts-12.0.1+-orange?style=flat-square)](https://github.com/highcharts/highcharts)
+[![SolidJS](https://img.shields.io/badge/solid--js-2.0.0+-blue)](https://github.com/solidjs/solid)
+[![Highcharts](https://img.shields.io/badge/highcharts-12.0.1+-orange)](https://github.com/highcharts/highcharts)
 [![npm version](https://img.shields.io/npm/v/@dschz/solid-highcharts?color=blue)](https://www.npmjs.com/package/@dschz/solid-highcharts)
 [![Bundle Size](https://img.shields.io/bundlephobia/minzip/@dschz/solid-highcharts)](https://bundlephobia.com/package/@dschz/solid-highcharts)
 [![JSR](https://jsr.io/badges/@dschz/solid-highcharts/score)](https://jsr.io/@dschz/solid-highcharts)
 [![CI](https://github.com/dsnchz/solid-highcharts/actions/workflows/ci.yaml/badge.svg)](https://github.com/dsnchz/solid-highcharts/actions/workflows/ci.yaml)
 [![Discord](https://img.shields.io/badge/Discord-%235865F2.svg?logo=discord&logoColor=white)](https://discord.gg/yVBGJfTfQy)
 
-A comprehensive SolidJS wrapper for [Highcharts](https://www.highcharts.com/) that provides type-safe, reactive chart components with proper lifecycle management.
+> 📊 SolidJS wrapper for [Highcharts](https://www.highcharts.com/): Core, Stock, Maps and Gantt charts as reactive components.
+
+**[Open the live playground →](https://dsnchz.github.io/solid-highcharts/)**
 
 ## ✨ Features
 
-- 🎯 **Type-Safe**: Full TypeScript support with proper type inference
-- ⚡ **Reactive**: Seamless integration with SolidJS reactivity system
-- 🏗️ **Modular**: Support for all Highcharts variants (Core, Stock, Maps, Gantt)
-- 🧹 **Clean**: Automatic cleanup and memory management
-- 📱 **Responsive**: Built-in responsive chart behavior
-- 🎨 **Customizable**: Full access to Highcharts configuration options
+- ✅ Fully reactive SolidJS 2.0 wrapper around Highcharts: every option is a prop, and a change updates the chart in place
+- 🏗️ All Highcharts variants: Core, Stock, Maps and Gantt
+- ⏳ Async-ready: pass pending async data straight in. The chart is created at once, shows Highcharts' loading label until the data lands, and keeps its series during a refetch
+- 🚧 Works with `<Loading>` and `<Errored>`: a failed load goes to your error boundary, and a retry brings the same chart back
+- 🖥️ Server-rendering ready: renders on the server; the chart draws in the browser
+- 💻 TypeScript support out of the box, typed on Highcharts' own `Options`
+- 🧹 Automatic cleanup: the chart is destroyed with the component
+- 🎨 Full access to Highcharts' options, modules and theming
 
 ## ⚖️ Licensing
 
@@ -52,214 +56,131 @@ This wrapper library simply provides SolidJS integration - all Highcharts licens
 ## 📦 Installation
 
 ```bash
-# Using npm
 npm install solid-js @solidjs/web highcharts @dschz/solid-highcharts
-
-# Using yarn
-yarn install solid-js @solidjs/web highcharts @dschz/solid-highcharts
-
-# Using pnpm
 pnpm install solid-js @solidjs/web highcharts @dschz/solid-highcharts
-
-# Using bun
+yarn add solid-js @solidjs/web highcharts @dschz/solid-highcharts
 bun install solid-js @solidjs/web highcharts @dschz/solid-highcharts
 ```
 
-> These are **peer dependencies**, so they must be installed manually:
->
-> - `solid-js` (^2.0.0)
-> - `@solidjs/web` (^2.0.0)
-> - `highcharts` (>=12.0.1; the 12.0.0 npm package is missing `highcharts.js` and its types)
->
-> On Solid 1.x, use the 0.2.x line: `@dschz/solid-highcharts@^0.2.0`.
+Requires Solid 2.0 (`solid-js` and `@solidjs/web` `^2.0.0`) and `highcharts >=12.0.1` (12 and 13 are both tested in CI), with `"jsx": "preserve"` and `"jsxImportSource": "@solidjs/web"` in your tsconfig. On Solid 1.x, use `@dschz/solid-highcharts@^0.2` (see [Migrating from 0.2.x to 1.0](#-migrating-from-02x-to-10)).
 
-### Highcharts Module Usage
+Highcharts 12.0.0 is not supported: its npm package was published without `highcharts.js` and its type declarations.
 
-All Highcharts functionality is available from the single `highcharts` package via different import paths.
+The [JSR package](https://jsr.io/@dschz/solid-highcharts) (`npx jsr add @dschz/solid-highcharts`, `deno add jsr:@dschz/solid-highcharts`) is the same compiled browser build with the same API and types. JSR has no export conditions, so it lacks the `solid` condition that server rendering compiles from: for SSR, install from npm. JSR versions up to 0.2.0 published uncompiled TSX source.
 
-**⚠️ Important: Import order matters!** Highcharts modules must be imported after the core module.
+## 🚀 Quick Start
 
-**📦 Highcharts v12.2+**: Highcharts 12.2.0 added the `highcharts/esm/...` import paths, which are recommended for better compatibility and tree-shaking. The examples below use them. On 12.0.1 through 12.1.x these paths do not exist; use the UMD imports further down.
+Create a component from a Highcharts module, once, at module level. Every Highcharts option is then a prop:
 
 ```tsx
-// Core Highcharts (standard charts) - ESM import
 import Highcharts from "highcharts/esm/highcharts";
+import { createSignal } from "solid-js";
+import { createChart } from "@dschz/solid-highcharts";
 
-// Stock Charts (financial/time-series data) - ESM import
-import HighchartsStock from "highcharts/esm/highstock";
+const Chart = createChart(Highcharts);
 
-// Maps (geographical data) - ESM import
-import HighchartsMaps from "highcharts/esm/highmaps";
+const SalesChart = () => {
+  const [sales, setSales] = createSignal([29.9, 71.5, 106.4, 129.2]);
 
-// Gantt Charts (project timelines) - ESM import
-import HighchartsGantt from "highcharts/esm/highcharts-gantt";
+  return (
+    <>
+      <Chart
+        style={{ height: "400px" }}
+        title={{ text: "Monthly Sales" }}
+        xAxis={{ categories: ["Jan", "Feb", "Mar", "Apr"] }}
+        series={[{ type: "column", name: "Sales", data: sales() }]}
+        onCreateChart={(chart) => console.log("Chart created:", chart)}
+      />
+      <button onClick={() => setSales((values) => values.map((value) => value * 1.1))}>
+        Grow 10%
+      </button>
+    </>
+  );
+};
+```
 
-// Additional modules (optional) -- ORDER MATTERS! MUST BE IMPORTED AFTER Highcharts IMPORT!
+The chart is created once the component is mounted. Clicking the button updates it in place with [`chart.update`](https://api.highcharts.com/class-reference/Highcharts.Chart#update); unmounting the component destroys it.
+
+### One factory per Highcharts variant
+
+Each factory takes the Highcharts module it belongs to and returns a component. All four components accept the same props.
+
+| Factory            | Highcharts module (12.2+)         | UMD module                    | For                                           |
+| ------------------ | --------------------------------- | ----------------------------- | --------------------------------------------- |
+| `createChart`      | `highcharts/esm/highcharts`       | `highcharts`                  | Standard charts: line, column, area, pie, ... |
+| `createStockChart` | `highcharts/esm/highstock`        | `highcharts/highstock`        | Financial and time-series charts              |
+| `createMapChart`   | `highcharts/esm/highmaps`         | `highcharts/highmaps`         | Maps                                          |
+| `createGanttChart` | `highcharts/esm/highcharts-gantt` | `highcharts/highcharts-gantt` | Gantt charts                                  |
+
+```tsx
+import Highcharts from "highcharts/esm/highstock";
+import { createStockChart } from "@dschz/solid-highcharts";
+
+const StockChart = createStockChart(Highcharts);
+
+<StockChart
+  rangeSelector={{ selected: 1 }}
+  series={[{ type: "candlestick", name: "AAPL", data: ohlc() }]}
+/>;
+```
+
+A factory given the wrong module throws when it is called: `[solid-highcharts] Constructor "stockChart" not found on Highcharts module.`
+
+### Importing Highcharts
+
+All of Highcharts ships in the single `highcharts` package, under different import paths.
+
+**Highcharts 12.2 and later**: use the ESM paths (`highcharts/esm/...`), which Highcharts recommends for compatibility and tree-shaking. See its [version 12 notes](https://www.highcharts.com/docs/getting-started/version-12).
+
+```tsx
+import Highcharts from "highcharts/esm/highcharts";
+// Modules register themselves with the Highcharts imported before them
 import "highcharts/esm/modules/accessibility";
 import "highcharts/esm/modules/exporting";
 import "highcharts/esm/modules/export-data";
+
+import { createChart } from "@dschz/solid-highcharts";
+
+const Chart = createChart(Highcharts);
 ```
 
-See this [post](https://www.highcharts.com/docs/getting-started/version-12) for more details.
-
-**UMD imports** work on every supported version and are the only option before 12.2.0; from 12.2.0 on, ESM is recommended:
+**Highcharts 12.0.1 through 12.1.x**: the ESM paths do not exist yet. Use the UMD paths, which work on every supported version:
 
 ```tsx
-// UMD imports (required before 12.2.0)
 import Highcharts from "highcharts";
-import HighchartsStock from "highcharts/highstock";
-import HighchartsMaps from "highcharts/highmaps";
-import HighchartsGantt from "highcharts/highcharts-gantt";
-
-// Additional modules (optional) -- ORDER MATTERS! MUST BE IMPORTED AFTER Highcharts IMPORT!
 import "highcharts/modules/accessibility";
 import "highcharts/modules/exporting";
 import "highcharts/modules/export-data";
 ```
 
-### API Quick Start
-
-This library exposes four factory functions that create the Highcharts components to use in your Solid application.
-
-#### Basic Chart
+**⚠️ Import order matters.** A module (`accessibility`, `exporting`, `boost`, ...) must be imported **after** the Highcharts module it extends. Import sorters (`simple-import-sort`, Prettier plugins) will reorder these lines and break the chart, so disable the rule for them:
 
 ```tsx
-import Highcharts from "highcharts/esm/highcharts";
-import { createChart } from "@dschz/solid-highcharts";
-
-// Highcharts Chart component
-const Chart = createChart(Highcharts);
-```
-
-#### Stock Chart
-
-```tsx
-// To create a StockChart
-import Highcharts from "highcharts/esm/highstock";
-import { createStockChart } from "@dschz/solid-highcharts";
-
-// Highcharts StockChart component
-const StockChart = createStockChart(Highcharts);
-```
-
-#### Map Chart
-
-```tsx
-// To create a MapChart
-import Highcharts from "highcharts/esm/highmaps";
-import { createMapChart } from "@dschz/solid-highcharts";
-
-// Highcharts MapChart component
-const MapChart = createMapChart(Highcharts);
-```
-
-#### Gantt Chart
-
-```tsx
-// To create a GanttChart
-import Highcharts from "highcharts/esm/highcharts-gantt";
-import { createGanttChart } from "@dschz/solid-highcharts";
-
-// Highcharts GanttChart component
-const GanttChart = createGanttChart(Highcharts);
-```
-
-#### Accessibility / Exporting Modules
-
-For additional modules like `exporting` and `accessibility`, you simply import them to register with Highcharts:
-
-```tsx
+// eslint-disable-next-line simple-import-sort/imports
 import Highcharts from "highcharts/esm/highcharts";
 import "highcharts/esm/modules/accessibility";
-import "highcharts/esm/modules/exporting";
-import "highcharts/esm/modules/export-data";
-
-import { createChart } from "@dschz/solid-highcharts";
-
-const Chart = createChart(Highcharts);
-```
-
-**Note**: You may need to disable import sorting rules (like `simple-import-sort` or Prettier) for these imports to prevent automatic reordering that would break functionality as the additional modules must be imported **AFTER** the target Highcharts module import.
-
-## 🔧 Component Props
-
-All chart components returned from the factory functions accept the same props interface:
-
-```tsx
-type HighchartOptions = Highcharts.Options & {
-  animation?: boolean | Partial<AnimationOptionsObject>;
-};
-
-type HighchartsComponentProps = HighchartOptions & {
-  /** CSS class for container */
-  class?: string;
-
-  /** CSS styles for container */
-  style?: JSX.CSSProperties;
-
-  /** Access to container element: a variable, a callback, or an array of them */
-  ref?: JSX.Ref<HTMLDivElement>;
-
-  /** Callback when chart is created */
-  onCreateChart?: (chart: Highcharts.Chart) => void;
-};
-```
-
-### Props Examples
-
-```tsx
-// Basic styling
-<Chart
-  class="my-chart"
-  style={{ height: '400px', border: '1px solid #ccc' }}
-  title={{ text: 'Styled Chart' }}
-  series={[{ type: 'line', data: [1, 2, 3] }]}
-/>
-
-// Chart reference and callbacks
-<Chart
-  ref={(container) => console.log('Container:', container)}
-  onCreateChart={(chart) => {
-    // Access chart instance
-    chart.setTitle({ text: 'Updated Title' });
-
-    // Add custom event listeners
-    chart.container.addEventListener('click', () => {
-      console.log('Chart clicked!');
-    });
-  }}
-  series={[{ type: 'line', data: [1, 2, 3] }]}
-/>
 ```
 
 ## ⚡ Reactivity
 
-Every Highcharts option is a prop. The chart is created once, in the mounted container; when a prop changes, the chart is updated in place with [`chart.update`](https://api.highcharts.com/class-reference/Highcharts.Chart#update), animated according to the `animation` prop.
+Props are tracked one by one. When any Highcharts option changes, the chart is updated in place; it is never created a second time.
 
-```tsx
-const [data, setData] = createSignal([1, 2, 3]);
+| Change                                                  | What happens                                                                                              |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Any Highcharts option (`series`, `title`, `xAxis`, ...) | `chart.update(options, true, true, animation)` with all current options                                   |
+| `animation`                                             | How that update animates (default `true`). Changing it alone also runs an update with the current options |
+| `class`, `style`                                        | The container element only; the chart is not touched                                                      |
+| `ref`, `onCreateChart`                                  | Read once, when the chart is created                                                                      |
+| Unmounting the component                                | `chart.destroy()`                                                                                         |
 
-<Chart title={{ text: "Live" }} series={[{ type: "line", data: data() }]} animation={false} />;
-```
-
-### Async options
-
-Props follow Solid 2's async model, so an option can come straight from an async memo:
-
-```tsx
-const series = createMemo(() => fetchSeries(symbol()));
-
-<Errored fallback={(error) => <p>Failed to load: {String(error())}</p>}>
-  <Chart title={{ text: symbol() }} series={series()} />
-</Errored>;
-```
-
-- The chart is created when every option has a value. On a refetch it keeps its current options until the new ones land.
-- A rejected value goes to the nearest `<Errored>` boundary.
+- Updates are one to one (`chart.update`'s `oneToOne` argument): series, axes and annotations are matched against the new arrays, so an item you leave out is removed from the chart.
+- Highcharts merges an update into the chart's current options. A prop that becomes `undefined` leaves that option as it was; pass the value you want instead (`yAxis={{ visible: false }}`).
+- Writes made in the same tick are applied together, as one `chart.update` (Solid 2.0 batches writes until the next microtask).
+- Signals read in `onCreateChart` or in a Highcharts event handler (`chart.events.load`, ...) are read once, without tracking.
 
 ### Stores
 
-Changes are tracked per prop. A store passed as an option is read by Highcharts outside of Solid's tracking, so writes inside the store do not reach the chart on their own. Read it with `deep`, which tracks every nested value and returns plain data:
+A store passed as an option is read by Highcharts outside of Solid's tracking, so writes inside the store do not reach the chart on their own. Read it with `deep`, which tracks every nested value and returns plain data:
 
 ```tsx
 import { createStore, deep } from "solid-js";
@@ -267,6 +188,129 @@ import { createStore, deep } from "solid-js";
 const [state, setState] = createStore({ series: [{ type: "line", data: [1, 2, 3] }] });
 
 <Chart series={deep(state.series)} />;
+```
+
+## ⏳ Async Data
+
+Pass async values straight in. The chart is created at once, and its series are drawn when they land:
+
+```tsx
+import { createMemo, Errored } from "solid-js";
+
+const series = createMemo(() => fetchSeries(symbol())); // returns a Promise
+
+<Errored fallback={(error, reset) => <button onClick={reset}>Retry ({String(error())})</button>}>
+  <Chart style={{ height: "400px" }} title={{ text: symbol() }} series={series()} />
+</Errored>;
+```
+
+- **First load.** The chart is created without series and shows Highcharts' own loading label until they land. The label's text is the [`lang.loading`](https://api.highcharts.com/highcharts/lang.loading) option and its look the [`loading`](https://api.highcharts.com/highcharts/loading) option.
+- **Refetch.** The chart keeps its series until the new ones land, without the label. For an indicator of your own, `isPending(() => series())` is true while a refetch is on the way. Read it under a `<Loading>`: before the first value it suspends, like any read of the value outside the chart.
+- **Anything inside `series` counts.** With `series={[{ type: "line", data: points() }]}`, pending `points()` are pending series.
+- **Other options.** A pending option other than `series` (`title`, `xAxis`, `chart`, ...) delays creating the chart until it has a value: Highcharts reads several of them only when a chart is created. Until then the container is rendered empty, so give it a height.
+
+### Where a `<Loading>` boundary goes
+
+The chart has no children, so there is no boundary to place inside it: the chart shows its own loading state. Whether a `<Loading>` around the chart shows its fallback depends on where the async value is read.
+
+| You write                                                                                                            | While the first value loads                                                                      |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `<Chart series={series()} />`, with or without a `<Loading>` around it                                               | The chart, under Highcharts' loading label. A surrounding `<Loading>` does not show its fallback |
+| `<Loading fallback={<Spinner />}>`<br>`<Show when={series()}>{(s) => <Chart series={s()} />}</Show>`<br>`</Loading>` | The fallback. The chart is created when the value lands, with its series and without the label   |
+
+- The chart reads its options in an effect, and effects never suspend a boundary. `class` and `style` are the exception: Solid renders them, so a pending value there does suspend.
+- After the first load a boundary does not show its fallback again, so both forms keep the chart on screen during a refetch.
+- A chart under a boundary that something else suspends is created when the boundary resolves, in a container that is in the document.
+
+### Errors and `<Errored>`
+
+- A rejected async option, on first load or on a refetch, goes to the nearest `<Errored>`, whose fallback replaces the chart.
+- So does an error Highcharts throws while creating or updating the chart, such as [error #17](https://www.highcharts.com/errors/17/) for a series type whose module is not imported.
+- The chart is not destroyed while the fallback is shown. `reset()` asks the failed source again, and when it answers the same chart is back, updated. The chart is destroyed when the component unmounts.
+- With no `<Errored>` above the chart, Solid halts the app (`REACTIVITY_HALTED`), as it does for any unhandled error. Wrap charts that take async options in one.
+
+## 🖥️ Server-Side Rendering
+
+Highcharts draws into the DOM, so the chart itself is created in the browser. On the server the component renders its container (`<div class="solid-highcharts">`, with your `class` and `style`). Give it a height so the page does not shift when the chart appears.
+
+- `@solidjs/vite-plugin` resolves the package's `solid` export condition and compiles the library for the server and the browser.
+- Chart options are read on the server too, where Solid runs every effect's computation. A streamed render waits for async options and sends their values to the browser with the page, as it does for any async value. The options themselves are not serialized, so functions in them (formatters, event handlers) are fine.
+- `ref` and `onCreateChart` run in the browser only.
+
+Without the `solid` condition (other server setups, or the JSR package), the prebuilt build is browser-only and must not be imported on the server. Put the chart in a module of your own and load it with `clientOnly`:
+
+```tsx
+// SalesChart.tsx
+import Highcharts from "highcharts/esm/highcharts";
+import { createChart } from "@dschz/solid-highcharts";
+
+export default createChart(Highcharts);
+```
+
+```tsx
+import { clientOnly } from "@solidjs/web";
+
+const SalesChart = clientOnly(() => import("./SalesChart"));
+
+<SalesChart
+  fallback={<div style={{ height: "400px" }} />}
+  style={{ height: "400px" }}
+  series={series()}
+/>;
+```
+
+## 🔧 API Reference
+
+### Factories
+
+```tsx
+import {
+  createChart,
+  createStockChart,
+  createMapChart,
+  createGanttChart,
+} from "@dschz/solid-highcharts";
+import type { HighchartsComponent, HighchartsComponentProps } from "@dschz/solid-highcharts";
+```
+
+Each factory has the signature `(HighchartsModule) => HighchartsComponent`. See [One factory per Highcharts variant](#one-factory-per-highcharts-variant).
+
+### Component props
+
+Every component accepts all of [`Highcharts.Options`](https://api.highcharts.com/highcharts/) as props, plus:
+
+| Prop            | Type                                         | Description                                                                                                              |
+| --------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `animation`     | `boolean \| Partial<AnimationOptionsObject>` | How updates animate; passed to `chart.update`. Default `true` (an explicit `undefined` means `true` too)                 |
+| `class`         | `string`                                     | Classes for the container, added after `solid-highcharts`                                                                |
+| `style`         | `JSX.CSSProperties`                          | Styles for the container                                                                                                 |
+| `ref`           | `JSX.Ref<HTMLDivElement>`                    | The container: a variable, a callback, or an array of them. Called once it is mounted, before the chart is created in it |
+| `onCreateChart` | `Highcharts.ChartCallbackFunction`           | Receives the chart instance. Passed to the Highcharts constructor as its callback                                        |
+
+```tsx
+let container!: HTMLDivElement;
+let chart: Highcharts.Chart | undefined;
+
+<Chart
+  ref={container}
+  class="my-chart"
+  style={{ height: "400px", border: "1px solid #ccc" }}
+  animation={{ duration: 250 }}
+  onCreateChart={(created) => (chart = created)}
+  series={[{ type: "line", data: [1, 2, 3] }]}
+/>;
+
+// The instance is the escape hatch for everything Highcharts can do
+<button onClick={() => chart?.exportChart({ type: "image/png" })}>Export</button>;
+```
+
+## 📏 Sizing
+
+The library gives the container no size of its own. Highcharts sizes the chart to its container: the container's width, and its height or 400px when the container has none (see [`chart.height`](https://api.highcharts.com/highcharts/chart.height)). Set the size on the container with `class` or `style`:
+
+```tsx
+<Chart style={{ height: "500px" }} series={series()} />
+<Chart class="w-full h-96" series={series()} />
 ```
 
 ## 🎨 Styling and Theming
@@ -345,6 +389,14 @@ Highcharts.setOptions({
 const Chart = createChart(Highcharts);
 ```
 
+### Light and dark mode (Highcharts 13)
+
+Highcharts 13 follows the system color scheme by default: on a device in dark mode, charts render dark, whatever your page looks like. Pin the scheme with the [`palette`](https://api.highcharts.com/highcharts/palette) option when your page has one look:
+
+```tsx
+<Chart palette={{ colorScheme: "light" }} series={series()} />
+```
+
 ### Framework Integration
 
 The base class works well with CSS frameworks:
@@ -385,29 +437,82 @@ import "highcharts/esm/modules/boost";
 />;
 ```
 
-## 🤝 Contributing
+### 2. Memoize Derived Options
 
-All contributions are welcome! Please see our [Contributing Guide](CONTRIBUTING.md) for details.
+An update sends every option to the chart, so every prop expression is evaluated again when any one of them changes. Keep expensive derivations in a memo, which only re-runs for its own signals:
 
-### Development Setup
+```tsx
+// Rebuilt whenever any option changes, the title included
+<Chart title={{ text: title() }} series={buildSeries(rows())} />;
+
+// Rebuilt only when rows() changes
+const series = createMemo(() => buildSeries(rows()));
+<Chart title={{ text: title() }} series={series()} />;
+```
+
+## 🔄 Migrating from 0.2.x to 1.0
+
+1.0 is the Solid 2.0 release; 0.2.x is the last Solid 1 release. The four factories, their props and their callbacks are unchanged.
+
+**Requirements**
+
+- `solid-js` and `@solidjs/web` `^2.0.0` are peer dependencies (was `solid-js >=1.6.0`): `npm install solid-js@^2 @solidjs/web@^2`.
+- tsconfig: `"jsxImportSource": "@solidjs/web"`.
+- `highcharts >=12.0.1` (was `>=12.0.0`, a version that cannot be imported).
+- Staying on Solid 1? Keep `@dschz/solid-highcharts@^0.2`.
+
+**Behavior changes**
+
+- Stores: 0.2 updated the chart on writes inside a store passed as an option. 1.0 tracks props only; read the store with `deep` (see [Stores](#stores)).
+- The chart is no longer updated right after it is created. 0.2 called `chart.update` once at mount with the options the chart had just been created with.
+- Highcharts receives a plain object of options (0.2 passed Solid's props proxy).
+- Prop changes reach the chart on the next microtask, as all writes do in Solid 2.0. In tests, call `flush()` after setting a signal before asserting on the chart.
+
+**Types**
+
+- `ref` is typed `JSX.Ref<HTMLDivElement>` (was a callback only): `ref={el}` with a variable and arrays of refs now type-check. Callbacks work as before.
+- `JSX` types come from `@solidjs/web` (was `solid-js`).
+
+**New in 1.0**
+
+- Async data: any option accepts a pending async value. With pending `series` the chart is created at once, under Highcharts' loading label, and a refetch keeps the chart (see [Async Data](#-async-data)).
+- `<Errored>` support: a rejected async option, or an error Highcharts throws, goes to the nearest boundary, and `reset()` brings the same chart back.
+- The package ships a `solid` export condition (the JSX-preserved source), so bundlers with Solid's compiler (`@solidjs/vite-plugin`) compile the library for your target, and it renders on the server (see [Server-Side Rendering](#️-server-side-rendering)).
+- Highcharts 13 is supported and tested alongside Highcharts 12.
+
+## 🎮 Live Demo
+
+The **[live playground](https://dsnchz.github.io/solid-highcharts/)** has a page for each Highcharts variant, with working examples of reactive updates and async data. It's deployed from `main`, so it shows the latest code.
+
+- **Basic Charts**: switching chart types and animating data through signals
+- **Stock Charts**: async data passed straight to the chart, with Highcharts' loading label on the first load and a refresh that keeps the chart
+- **Map Charts**: map data loaded on demand
+- **Gantt Charts**: switching between projects
+
+### Running the Playground Locally
 
 ```bash
-# Clone the repository
 git clone https://github.com/dsnchz/solid-highcharts.git
 cd solid-highcharts
 
 # Install dependencies
 bun install
 
-# Run tests
-bun test
+# Start the playground at http://localhost:3000
+bun start
+
+# Run the tests
+bun run test
 
 # Build the library
 bun run build
-
-# Start development server
-bun start
 ```
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+Also check out the [Discord](https://discord.gg/yVBGJfTfQy) community.
 
 ## 📄 License
 
