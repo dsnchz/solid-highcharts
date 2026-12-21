@@ -1,0 +1,6 @@
+{
+  // Everything but the playground, which uses options newer than the oldest supported Highcharts.
+  // The compatibility job in CI type-checks with this config.
+  "extends": "./tsconfig.json",
+  "exclude": ["node_modules", "coverage", "dist", "playground"]
+}

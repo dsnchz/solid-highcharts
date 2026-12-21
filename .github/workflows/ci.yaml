@@ -35,3 +35,32 @@ jobs:
         run: bun run format
       - name: Run Tests
         run: bun run test:cov
+
+  highcharts-compat:
+    # The dev dependency is the newest Highcharts; this keeps the oldest supported one working.
+    # 12.0.1, not 12.0.0: the 12.0.0 npm package was published without highcharts.js and its
+    # type declarations, so nothing can import it.
+    name: Highcharts ${{ matrix.highcharts }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        highcharts: ["12.0.1"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+      - name: Install Highcharts ${{ matrix.highcharts }}
+        run: bun add --dev --no-save highcharts@${{ matrix.highcharts }}
+      - name: Type Check
+        run: bun run typecheck:lib
+      - name: Run Tests
+        run: bun run test

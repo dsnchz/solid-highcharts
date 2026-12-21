@@ -78,7 +78,8 @@
     "start:server": "bun run server/index.ts",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "typecheck:lib": "tsc --noEmit -p tsconfig.lib.json"
   },
   "devDependencies": {
     "@changesets/cli": "3.2.0",
