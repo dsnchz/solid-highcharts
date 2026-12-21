@@ -1,5 +1,6 @@
-import { Route, Router } from "@solidjs/router";
-import { ErrorBoundary, For, type JSX, type ParentProps } from "solid-js";
+import { createRouter } from "@solidjs/router";
+import type { JSX } from "@solidjs/web";
+import { Errored, type ParentProps } from "solid-js";
 
 import { Navbar } from "./Navbar";
 import { BasicChart } from "./pages/BasicChart";
@@ -37,10 +38,12 @@ const PAGES: readonly Page[] = [
     component: GanttChartPage,
   },
   {
-    path: "*",
+    path: "*404",
     component: NotFound,
   },
 ];
+
+const Router = createRouter({ routes: [...PAGES] });
 
 const MainContent = (props: ParentProps) => {
   return <main class="flex-1 overflow-auto bg-gray-50">{props.children}</main>;
@@ -57,10 +60,8 @@ const RootLayout = (props: ParentProps) => (
 
 export const App = () => {
   return (
-    <ErrorBoundary fallback={(e, r) => <ErrorPage error={e} reset={r} />}>
-      <Router root={RootLayout}>
-        <For each={PAGES}>{(page) => <Route path={page.path} component={page.component} />}</For>
-      </Router>
-    </ErrorBoundary>
+    <Errored fallback={(e, r) => <ErrorPage error={e() as Error} reset={r} />}>
+      <Router>{(props) => <RootLayout>{props.children}</RootLayout>}</Router>
+    </Errored>
   );
 };

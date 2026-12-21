@@ -2,7 +2,7 @@
 import Highcharts from "highcharts/esm/highmaps";
 import "highcharts/esm/modules/accessibility";
 
-import { createSignal, For, onMount } from "solid-js";
+import { createSignal, For, onSettled } from "solid-js";
 
 import { createMapChart } from "../../src/index";
 
@@ -143,7 +143,7 @@ export const MapChartPage = () => {
     ];
   };
 
-  onMount(() => {
+  onSettled(() => {
     if (availableMaps.length > 0) {
       loadMapData(availableMaps[0]!);
     }
@@ -193,11 +193,12 @@ export const MapChartPage = () => {
               <button
                 onClick={() => changeMap(mapOption)}
                 disabled={isLoading()}
-                class={`px-3 py-2 rounded text-sm transition-colors ${
+                class={[
+                  "px-3 py-2 rounded text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
                   selectedMap().key === mapOption.key
                     ? "bg-blue-600 text-white"
-                    : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-                } disabled:opacity-50 disabled:cursor-not-allowed`}
+                    : "bg-gray-200 text-gray-700 hover:bg-gray-300",
+                ]}
               >
                 {mapOption.name}
               </button>
@@ -231,6 +232,8 @@ export const MapChartPage = () => {
           </div>
         ) : mapData() ? (
           <MapChart
+            // The playground is light only; Highcharts 13 follows the system color scheme by default.
+            palette={{ colorScheme: "light" }}
             accessibility={{
               enabled: true,
             }}

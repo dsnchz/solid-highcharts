@@ -186,11 +186,12 @@ export const GanttChartPage = () => {
             {(projectKey) => (
               <button
                 onClick={() => setSelectedProject(projectKey as keyof typeof projects)}
-                class={`px-4 py-2 rounded transition-colors ${
+                class={[
+                  "px-4 py-2 rounded transition-colors",
                   selectedProject() === projectKey
                     ? "bg-indigo-600 text-white"
-                    : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-                }`}
+                    : "bg-gray-200 text-gray-700 hover:bg-gray-300",
+                ]}
               >
                 {projects[projectKey as keyof typeof projects].name.split(" ")[0]}
               </button>
@@ -202,6 +203,8 @@ export const GanttChartPage = () => {
       {/* Chart Container */}
       <div class="bg-white p-6 rounded-lg shadow">
         <GanttChart
+          // The playground is light only; Highcharts 13 follows the system color scheme by default.
+          palette={{ colorScheme: "light" }}
           accessibility={{
             enabled: true,
           }}

@@ -1,5 +1,6 @@
-import type { AnimationOptionsObject } from "highcharts";
-import { createEffect, type JSX, mergeProps, onCleanup, onMount, splitProps } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import type { AnimationOptionsObject, Chart, ChartCallbackFunction, Options } from "highcharts";
+import { createEffect, omit, onCleanup, untrack } from "solid-js";
 
 import type { HighchartsModule } from "./types";
 
@@ -11,7 +12,7 @@ const baseClass = "solid-highcharts";
  */
 export type HighchartsConstructor = "chart" | "stockChart" | "mapChart" | "ganttChart";
 
-type HighchartOptions = Highcharts.Options & {
+type HighchartOptions = Options & {
   /**
    * Whether to animate the chart updates.
    * If true, the chart will animate the updates.
@@ -43,15 +44,27 @@ export type HighchartsComponentProps = HighchartOptions & {
   readonly style?: JSX.CSSProperties;
 
   /**
-   * Ref callback to access the chart container div element.
-   * Called with the HTMLDivElement that contains the chart.
+   * Ref to the chart container div element: a variable, a callback, or an array of them.
+   * Called with the mounted HTMLDivElement, before the chart is created inside it.
    */
-  readonly ref?: (container: HTMLDivElement) => void;
+  readonly ref?: JSX.Ref<HTMLDivElement>;
   /**
    * Callback function called when the chart is successfully created.
    * Receives the Highcharts chart instance as a parameter.
    */
-  readonly onCreateChart?: Highcharts.ChartCallbackFunction;
+  readonly onCreateChart?: ChartCallbackFunction;
+};
+
+/**
+ * Hands `el` to a component's `ref` prop. Solid compiles a variable ref (`ref={el}`) to a
+ * callback, so at runtime a ref is a callback or a (possibly nested) array of them.
+ */
+const applyRef = <T,>(ref: JSX.Ref<T>, el: T) => {
+  if (Array.isArray(ref)) {
+    for (const entry of ref) applyRef(entry, el);
+  } else if (typeof ref === "function") {
+    (ref as (el: T) => void)(el);
+  }
 };
 
 /**
@@ -122,37 +135,40 @@ export const createChartComponent = (
 
   return (props: HighchartsComponentProps) => {
     let container!: HTMLDivElement;
+    let chart: Chart | undefined;
 
-    const _props = mergeProps(
+    // Everything that is not the component's own prop is a Highcharts option.
+    const options = omit(props, "style", "class", "ref", "animation", "onCreateChart");
+
+    // The first run creates the chart and later runs update it. Effects run once the container
+    // is connected (Highcharts measures it) and wait for async options, which `onSettled` does not.
+    createEffect(
+      // Spreading reads (and so tracks) every option prop.
+      () => ({ options: { ...options }, animation: props.animation ?? true }),
       {
-        animation: true,
+        // Untracked: Highcharts runs user callbacks (`onCreateChart`, chart event handlers) inside
+        // these calls, and a signal read in one is a one-time read, not a missed dependency.
+        effect: (next) =>
+          untrack(() => {
+            if (chart) {
+              chart.update(next.options, true, true, next.animation);
+              return;
+            }
+
+            applyRef(props.ref, container);
+            chart = HighchartsModule[constructor](container, next.options, props.onCreateChart);
+          }),
+        // A rejected async option goes to the nearest <Errored> instead of being logged and skipped.
+        error: (error) => {
+          throw error;
+        },
       },
-      props,
     );
 
-    const [local, options] = splitProps(_props, [
-      "style",
-      "class",
-      "ref",
-      "animation",
-      "onCreateChart",
-    ]);
+    onCleanup(() => chart?.destroy());
 
-    onMount(() => {
-      local.ref?.(container);
-      const chart = HighchartsModule[constructor](container, options, local.onCreateChart);
-
-      createEffect(() => {
-        chart.update(options, true, true, local.animation);
-      });
-
-      onCleanup(() => {
-        chart.destroy();
-      });
-    });
-
-    const classes = () => (local.class ? `${baseClass} ${local.class}` : baseClass);
-
-    return <div ref={container} class={classes()} style={local.style} />;
+    return (
+      <div ref={(el) => (container = el)} class={[baseClass, props.class]} style={props.style} />
+    );
   };
 };

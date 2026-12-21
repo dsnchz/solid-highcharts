@@ -5,6 +5,7 @@
 # @dschz/solid-highcharts
 
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![SolidJS](https://img.shields.io/badge/solid--js-2.0.0+-blue?style=flat-square)](https://github.com/solidjs/solid)
 [![Highcharts](https://img.shields.io/badge/highcharts-12.0.0+-orange?style=flat-square)](https://github.com/highcharts/highcharts)
 [![npm version](https://img.shields.io/npm/v/@dschz/solid-highcharts?color=blue)](https://www.npmjs.com/package/@dschz/solid-highcharts)
 [![Bundle Size](https://img.shields.io/bundlephobia/minzip/@dschz/solid-highcharts)](https://bundlephobia.com/package/@dschz/solid-highcharts)
@@ -52,17 +53,25 @@ This wrapper library simply provides SolidJS integration - all Highcharts licens
 
 ```bash
 # Using npm
-npm install highcharts @dschz/solid-highcharts
+npm install solid-js @solidjs/web highcharts @dschz/solid-highcharts
 
 # Using yarn
-yarn install highcharts @dschz/solid-highcharts
+yarn install solid-js @solidjs/web highcharts @dschz/solid-highcharts
 
 # Using pnpm
-pnpm install highcharts @dschz/solid-highcharts
+pnpm install solid-js @solidjs/web highcharts @dschz/solid-highcharts
 
 # Using bun
-bun install highcharts @dschz/solid-highcharts
+bun install solid-js @solidjs/web highcharts @dschz/solid-highcharts
 ```
+
+> These are **peer dependencies**, so they must be installed manually:
+>
+> - `solid-js` (^2.0.0)
+> - `@solidjs/web` (^2.0.0)
+> - `highcharts` (>=12.0.0)
+>
+> On Solid 1.x, use the 0.2.x line: `@dschz/solid-highcharts@^0.2.0`.
 
 ### Highcharts Module Usage
 
@@ -188,8 +197,8 @@ type HighchartsComponentProps = HighchartOptions & {
   /** CSS styles for container */
   style?: JSX.CSSProperties;
 
-  /** Access to container element */
-  ref?: (container: HTMLDivElement) => void;
+  /** Access to container element: a variable, a callback, or an array of them */
+  ref?: JSX.Ref<HTMLDivElement>;
 
   /** Callback when chart is created */
   onCreateChart?: (chart: Highcharts.Chart) => void;
@@ -221,6 +230,43 @@ type HighchartsComponentProps = HighchartOptions & {
   }}
   series={[{ type: 'line', data: [1, 2, 3] }]}
 />
+```
+
+## ⚡ Reactivity
+
+Every Highcharts option is a prop. The chart is created once, in the mounted container; when a prop changes, the chart is updated in place with [`chart.update`](https://api.highcharts.com/class-reference/Highcharts.Chart#update), animated according to the `animation` prop.
+
+```tsx
+const [data, setData] = createSignal([1, 2, 3]);
+
+<Chart title={{ text: "Live" }} series={[{ type: "line", data: data() }]} animation={false} />;
+```
+
+### Async options
+
+Props follow Solid 2's async model, so an option can come straight from an async memo:
+
+```tsx
+const series = createMemo(() => fetchSeries(symbol()));
+
+<Errored fallback={(error) => <p>Failed to load: {String(error())}</p>}>
+  <Chart title={{ text: symbol() }} series={series()} />
+</Errored>;
+```
+
+- The chart is created when every option has a value. On a refetch it keeps its current options until the new ones land.
+- A rejected value goes to the nearest `<Errored>` boundary.
+
+### Stores
+
+Changes are tracked per prop. A store passed as an option is read by Highcharts outside of Solid's tracking, so writes inside the store do not reach the chart on their own. Read it with `deep`, which tracks every nested value and returns plain data:
+
+```tsx
+import { createStore, deep } from "solid-js";
+
+const [state, setState] = createStore({ series: [{ type: "line", data: [1, 2, 3] }] });
+
+<Chart series={deep(state.series)} />;
 ```
 
 ## 🎨 Styling and Theming

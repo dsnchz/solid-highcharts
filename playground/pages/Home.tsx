@@ -1,5 +1,3 @@
-import { A } from "@solidjs/router";
-
 export const Home = () => {
   return (
     <div class="p-8 max-w-4xl mx-auto">
@@ -12,7 +10,7 @@ export const Home = () => {
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
-        <A
+        <a
           href="/basic-charts"
           class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow border-l-4 border-blue-500"
         >
@@ -30,9 +28,9 @@ export const Home = () => {
             <span class="px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded">Area</span>
             <span class="px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded">Pie</span>
           </div>
-        </A>
+        </a>
 
-        <A
+        <a
           href="/stock-charts"
           class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow border-l-4 border-green-500"
         >
@@ -49,9 +47,9 @@ export const Home = () => {
             <span class="px-2 py-1 text-xs bg-green-100 text-green-800 rounded">Volume</span>
             <span class="px-2 py-1 text-xs bg-green-100 text-green-800 rounded">Navigator</span>
           </div>
-        </A>
+        </a>
 
-        <A
+        <a
           href="/map-charts"
           class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow border-l-4 border-purple-500"
         >
@@ -68,9 +66,9 @@ export const Home = () => {
             <span class="px-2 py-1 text-xs bg-purple-100 text-purple-800 rounded">Color Scale</span>
             <span class="px-2 py-1 text-xs bg-purple-100 text-purple-800 rounded">Navigation</span>
           </div>
-        </A>
+        </a>
 
-        <A
+        <a
           href="/gantt-charts"
           class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow border-l-4 border-indigo-500"
         >
@@ -89,7 +87,7 @@ export const Home = () => {
             <span class="px-2 py-1 text-xs bg-indigo-100 text-indigo-800 rounded">Progress</span>
             <span class="px-2 py-1 text-xs bg-indigo-100 text-indigo-800 rounded">Timeline</span>
           </div>
-        </A>
+        </a>
       </div>
 
       <div class="bg-gray-100 rounded-lg p-6">

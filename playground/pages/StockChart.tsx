@@ -2,7 +2,7 @@
 import Highcharts from "highcharts/esm/highstock";
 // import "highcharts/esm/modules/accessibility";
 
-import { createSignal, onMount } from "solid-js";
+import { createSignal, onSettled } from "solid-js";
 
 import { createStockChart } from "../../src/index";
 
@@ -44,7 +44,7 @@ export const StockChartPage = () => {
     setIsLoading(false);
   };
 
-  onMount(() => {
+  onSettled(() => {
     generateStockData();
   });
 
@@ -78,6 +78,8 @@ export const StockChartPage = () => {
           </div>
         ) : (
           <StockChart
+            // The playground is light only; Highcharts 13 follows the system color scheme by default.
+            palette={{ colorScheme: "light" }}
             accessibility={{
               enabled: true,
             }}

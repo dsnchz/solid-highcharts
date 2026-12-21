@@ -121,11 +121,12 @@ export const BasicChart = () => {
             {(type) => (
               <button
                 onClick={() => setChartType(type)}
-                class={`px-3 py-2 rounded ${
+                class={[
+                  "px-3 py-2 rounded",
                   chartType() === type
                     ? "bg-blue-600 text-white"
-                    : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-                }`}
+                    : "bg-gray-200 text-gray-700 hover:bg-gray-300",
+                ]}
               >
                 {type.charAt(0).toUpperCase() + type.slice(1)}
               </button>
@@ -137,6 +138,8 @@ export const BasicChart = () => {
       {/* Chart Container */}
       <div class="bg-white p-6 rounded-lg shadow">
         <Chart
+          // The playground is light only; Highcharts 13 follows the system color scheme by default.
+          palette={{ colorScheme: "light" }}
           accessibility={{
             enabled: true,
           }}

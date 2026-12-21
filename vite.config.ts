@@ -1,7 +1,7 @@
+import solidPlugin from "@solidjs/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import { defineConfig as defineViteConfig, mergeConfig } from "vite";
-import solidPlugin from "vite-plugin-solid";
 import { configDefaults, defineConfig as defineVitestConfig } from "vitest/config";
 
 const TEST_EXCLUDES = [...configDefaults.exclude, "src/index.tsx", "playground", "server"];
@@ -21,7 +21,7 @@ const viteConfig = defineViteConfig({
   resolve: {
     conditions: ["development", "browser"],
     alias: {
-      "~": path.resolve(__dirname, "./src"),
+      "~": path.resolve(import.meta.dirname, "./src"),
     },
   },
 });
@@ -29,15 +29,39 @@ const viteConfig = defineViteConfig({
 const vitestConfig = defineVitestConfig({
   test: {
     globals: true,
-    environment: "jsdom",
-    setupFiles: ["./setupTests.ts"],
-    exclude: TEST_EXCLUDES,
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "dom",
+          environment: "jsdom",
+          setupFiles: ["./setupTests.ts"],
+          exclude: [...TEST_EXCLUDES, "**/*.ssr.test.{ts,tsx}"],
+        },
+      },
+      {
+        // Server rendering: Node, the server builds of Solid, and SSR-compiled JSX.
+        extends: true,
+        resolve: { conditions: ["node"] },
+        test: {
+          name: "ssr",
+          environment: "node",
+          include: ["src/**/*.ssr.test.{ts,tsx}"],
+        },
+      },
+    ],
     coverage: {
-      all: true,
       provider: "istanbul",
+      include: ["src/**/*.{ts,tsx}"],
       exclude: COVERAGE_EXCLUDE,
+      // Every line, statement and function is covered. Branches stop short of 100%: Solid's
+      // compiler generates one branch per dynamic JSX attribute (the container's `class` and
+      // `style`) that istanbul maps onto the attribute and no test can reach.
       thresholds: {
-        "100": true,
+        lines: 100,
+        statements: 100,
+        functions: 100,
+        branches: 86,
       },
     },
   },
