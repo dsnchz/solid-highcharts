@@ -6,7 +6,7 @@
 
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![SolidJS](https://img.shields.io/badge/solid--js-2.0.0+-blue)](https://github.com/solidjs/solid)
-[![Highcharts](https://img.shields.io/badge/highcharts-12.0.1+-orange)](https://github.com/highcharts/highcharts)
+[![Highcharts](https://img.shields.io/badge/highcharts-13.0.0+-orange)](https://github.com/highcharts/highcharts)
 [![npm version](https://img.shields.io/npm/v/@dschz/solid-highcharts?color=blue)](https://www.npmjs.com/package/@dschz/solid-highcharts)
 [![Bundle Size](https://img.shields.io/bundlephobia/minzip/@dschz/solid-highcharts)](https://bundlephobia.com/package/@dschz/solid-highcharts)
 [![JSR](https://jsr.io/badges/@dschz/solid-highcharts/score)](https://jsr.io/@dschz/solid-highcharts)
@@ -62,11 +62,11 @@ yarn add solid-js @solidjs/web highcharts @dschz/solid-highcharts
 bun install solid-js @solidjs/web highcharts @dschz/solid-highcharts
 ```
 
-Requires Solid 2.0 (`solid-js` and `@solidjs/web` `^2.0.0`) and `highcharts >=12.0.1` (12 and 13 are both tested in CI), with `"jsx": "preserve"` and `"jsxImportSource": "@solidjs/web"` in your tsconfig. On Solid 1.x, use `@dschz/solid-highcharts@^0.2` (see [Migrating from 0.2.x to 1.0](#-migrating-from-02x-to-10)).
+Requires Solid 2.0 (`solid-js` and `@solidjs/web` `^2.0.0`) and Highcharts 13 (`highcharts ^13.0.0`), with `"jsx": "preserve"` and `"jsxImportSource": "@solidjs/web"` in your tsconfig. On Solid 1.x, use `@dschz/solid-highcharts@^0.2` (see [Migrating from 0.2.x to 1.0](#-migrating-from-02x-to-10)).
 
-Highcharts 12.0.0 is not supported: its npm package was published without `highcharts.js` and its type declarations.
+On Highcharts 12, use `@dschz/solid-highcharts@1.0.0` from npm, the last version that accepts it (`highcharts >=12.0.1`).
 
-The [JSR package](https://jsr.io/@dschz/solid-highcharts) (`npx jsr add @dschz/solid-highcharts`, `deno add jsr:@dschz/solid-highcharts`) is the same compiled browser build with the same API and types. JSR has no export conditions, so it lacks the `solid` condition that server rendering compiles from: for SSR, install from npm. JSR takes one caret range per dependency, so the JSR package depends on Highcharts 13 (`npm:highcharts@^13.0.0`): with Highcharts 12, install from npm. JSR versions up to 0.2.0 published uncompiled TSX source.
+The [JSR package](https://jsr.io/@dschz/solid-highcharts) (`npx jsr add @dschz/solid-highcharts`, `deno add jsr:@dschz/solid-highcharts`) is the same compiled browser build with the same API and types. JSR has no export conditions, so it lacks the `solid` condition that server rendering compiles from: for SSR, install from npm. JSR versions up to 0.2.0 published uncompiled TSX source.
 
 ## 🚀 Quick Start
 
@@ -105,7 +105,7 @@ The chart is created once the component is mounted. Clicking the button updates 
 
 Each factory takes the Highcharts module it belongs to and returns a component. All four components accept the same props.
 
-| Factory            | Highcharts module (12.2+)         | UMD module                    | For                                           |
+| Factory            | Highcharts module                 | UMD module                    | For                                           |
 | ------------------ | --------------------------------- | ----------------------------- | --------------------------------------------- |
 | `createChart`      | `highcharts/esm/highcharts`       | `highcharts`                  | Standard charts: line, column, area, pie, ... |
 | `createStockChart` | `highcharts/esm/highstock`        | `highcharts/highstock`        | Financial and time-series charts              |
@@ -130,7 +130,7 @@ A factory given the wrong module throws when it is called: `[solid-highcharts] C
 
 All of Highcharts ships in the single `highcharts` package, under different import paths.
 
-**Highcharts 12.2 and later**: use the ESM paths (`highcharts/esm/...`), which Highcharts recommends for compatibility and tree-shaking. See its [version 12 notes](https://www.highcharts.com/docs/getting-started/version-12).
+Use the ESM paths (`highcharts/esm/...`), which Highcharts recommends for compatibility and tree-shaking. See its [version 12 notes](https://www.highcharts.com/docs/getting-started/version-12), where they were introduced.
 
 ```tsx
 import Highcharts from "highcharts/esm/highcharts";
@@ -144,7 +144,7 @@ import { createChart } from "@dschz/solid-highcharts";
 const Chart = createChart(Highcharts);
 ```
 
-**Highcharts 12.0.1 through 12.1.x**: the ESM paths do not exist yet. Use the UMD paths, which work on every supported version:
+The UMD paths work too:
 
 ```tsx
 import Highcharts from "highcharts";
@@ -242,7 +242,7 @@ The components render on the server and hydrate. Highcharts draws into the DOM, 
 - Chart options are read on the server too, where Solid runs every effect's computation. The options themselves are not serialized, so functions in them (formatters, event handlers) are fine.
 - Async series: a streamed render waits for them and sends their values to the browser with the page, as it does for any async value. `renderToString` does not wait: it renders the container, and the browser shows the placeholder until the series land.
 - `ref` and `onCreateChart` run in the browser only.
-- Highcharts itself can be imported on the server. Before Highcharts 12.2, `Highcharts.setOptions` needs the DOM, so on those versions call it in the browser only.
+- Highcharts itself can be imported on the server.
 
 Without the `solid` condition (other server setups, or the JSR package), the prebuilt build is browser-only and must not be imported on the server. Put the chart in a module of your own and load it with `clientOnly`:
 
@@ -465,7 +465,7 @@ const series = createMemo(() => buildSeries(rows()));
 
 - `solid-js` and `@solidjs/web` `^2.0.0` are peer dependencies (was `solid-js >=1.6.0`): `npm install solid-js@^2 @solidjs/web@^2`.
 - tsconfig: `"jsxImportSource": "@solidjs/web"`.
-- `highcharts >=12.0.1` (was `>=12.0.0`, a version that cannot be imported).
+- `highcharts ^13.0.0` (was `>=12.0.0`). 1.0.0 still accepts Highcharts 12 (`>=12.0.1`); 1.0.1 and later require 13.
 - Staying on Solid 1? Keep `@dschz/solid-highcharts@^0.2`.
 
 **Behavior changes**
@@ -485,7 +485,7 @@ const series = createMemo(() => buildSeries(rows()));
 - Async data: any option accepts a pending async value. With pending `series` the chart's frame shows under Highcharts' loading label until they land, and a refetch keeps the chart (see [Async Data](#-async-data)).
 - `<Errored>` support: a rejected async option, or an error Highcharts throws, goes to the nearest boundary, and `reset()` brings the same chart back.
 - The package ships a `solid` export condition (the JSX-preserved source), so bundlers with Solid's compiler (`@solidjs/vite-plugin`) compile the library for your target, and it renders on the server (see [Server-Side Rendering](#️-server-side-rendering)).
-- Highcharts 13 is supported and tested alongside Highcharts 12.
+- Highcharts 13 is supported, and required from 1.0.1.
 
 ## 🎮 Live Demo
 
