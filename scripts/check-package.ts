@@ -11,7 +11,10 @@
  * - compiles `dist/index.jsx` (the `solid` condition) with Solid's compiler for the browser and
  *   for the server, as a consumer's bundler does;
  * - dry-runs the JSR publish of `dist/jsr` (module graph, slow types, published files), on a
- *   copy without a package.json, which the jsr CLI would resolve through instead of `jsr.json`.
+ *   copy without a package.json, which the jsr CLI would resolve through instead of `jsr.json`;
+ * - checks every range in `jsr.json`'s imports is one the JSR registry can publish. The dry run
+ *   is the client half only: the registry generates the documentation after the upload, and
+ *   that step fails on any range but an exact version, `^` or `~`.
  *
  * Run after `build`.
  */
@@ -22,6 +25,7 @@ import { dirname, join } from "node:path";
 import { transformAsync } from "@solidjs/compiler";
 import { $ } from "bun";
 
+import jsrConfig from "../jsr.json";
 import pkg from "../package.json";
 
 const NAME = pkg.name;
@@ -41,6 +45,12 @@ const IMPORTS: Readonly<Record<string, readonly string[]>> = {
   "dist/index.jsx": ["@dschz/try-catch", "@solidjs/web", "solid-js"],
   "dist/index.d.ts": ["@solidjs/web", "highcharts"],
 };
+/**
+ * The dependency ranges the JSR registry publishes: an exact version, `^` or `~`. With any other
+ * (`>=12.0.1`, `^12 || ^13`, `<14`) the upload is accepted and the publish then fails while the
+ * registry generates the documentation ("Failed resolving 'npm:…'"). `*` is refused too.
+ */
+const JSR_RANGE = /^(?:npm|jsr):(?:@[^/@]+\/)?[^/@]+@[~^]?\d+(?:\.\d+){0,2}(?:-[\w.]+)?(?:\/.*)?$/;
 
 const root = await mkdtemp(join(tmpdir(), "solid-highcharts-check-"));
 // Not under `root`: the jsr CLI walks up to the nearest package.json.
@@ -158,6 +168,13 @@ try {
   }
 
   // JSR
+  for (const [name, specifier] of Object.entries(jsrConfig.imports)) {
+    if (!JSR_RANGE.test(specifier)) {
+      failures.push(
+        `jsr.json: imports["${name}"] is "${specifier}"; the JSR registry publishes only an exact version, ^ or ~ range`,
+      );
+    }
+  }
   await mkdir(join(jsr, "dist"), { recursive: true });
   await cp("dist/jsr", join(jsr, "dist/jsr"), { recursive: true });
   for (const file of ["jsr.json", "README.md", "CHANGELOG.md", "LICENSE"]) {

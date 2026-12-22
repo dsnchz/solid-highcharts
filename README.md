@@ -66,7 +66,7 @@ Requires Solid 2.0 (`solid-js` and `@solidjs/web` `^2.0.0`) and `highcharts >=12
 
 Highcharts 12.0.0 is not supported: its npm package was published without `highcharts.js` and its type declarations.
 
-The [JSR package](https://jsr.io/@dschz/solid-highcharts) (`npx jsr add @dschz/solid-highcharts`, `deno add jsr:@dschz/solid-highcharts`) is the same compiled browser build with the same API and types. JSR has no export conditions, so it lacks the `solid` condition that server rendering compiles from: for SSR, install from npm. JSR versions up to 0.2.0 published uncompiled TSX source.
+The [JSR package](https://jsr.io/@dschz/solid-highcharts) (`npx jsr add @dschz/solid-highcharts`, `deno add jsr:@dschz/solid-highcharts`) is the same compiled browser build with the same API and types. JSR has no export conditions, so it lacks the `solid` condition that server rendering compiles from: for SSR, install from npm. JSR takes one caret range per dependency, so the JSR package depends on Highcharts 13 (`npm:highcharts@^13.0.0`): with Highcharts 12, install from npm. JSR versions up to 0.2.0 published uncompiled TSX source.
 
 ## 🚀 Quick Start
 

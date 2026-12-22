@@ -9,7 +9,7 @@
   "imports": {
     "@dschz/try-catch": "jsr:@dschz/try-catch@^1.2.2",
     "@solidjs/web": "npm:@solidjs/web@^2.0.0",
-    "highcharts": "npm:highcharts@>=12.0.1",
+    "highcharts": "npm:highcharts@^13.0.0",
     "solid-js": "npm:solid-js@^2.0.0"
   },
   "publish": {
