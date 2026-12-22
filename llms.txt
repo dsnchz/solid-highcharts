@@ -1,0 +1,160 @@
+# @dschz/solid-highcharts — agent cheatsheet
+
+Highcharts 13 (Core, Stock, Maps, Gantt) as SolidJS 2.0 components. Solid 2.0 only: solid-js@^2.0.0
+with @solidjs/web on the same version, highcharts@^13.0.0, and `"jsx": "preserve"` +
+`"jsxImportSource": "@solidjs/web"` in tsconfig. For Solid 1.x use the 0.2.x line; for Highcharts 12
+use 1.0.0. Highcharts itself is commercial software: most commercial use needs a Highcharts license.
+
+```bash
+npm install @dschz/solid-highcharts highcharts solid-js @solidjs/web
+```
+
+```tsx
+import Highcharts from "highcharts/esm/highcharts";
+import { createChart } from "@dschz/solid-highcharts";
+
+const Chart = createChart(Highcharts); // once, at module level, not inside a component
+
+<Chart
+  style={{ height: "400px" }}
+  title={{ text: "Monthly Sales" }}
+  xAxis={{ categories: ["Jan", "Feb", "Mar"] }}
+  series={[{ type: "column", name: "Sales", data: sales() }]} // a signal: changes update the chart
+  onCreateChart={(chart) => console.log(chart.series.length)}
+/>;
+```
+
+## Factories
+
+Each factory takes a Highcharts module and returns a component (`HighchartsComponent`). All four
+components take the same props (`HighchartsComponentProps`).
+
+| Factory            | Highcharts module (ESM; UMD paths drop `esm/`)  | Calls                   |
+| ------------------ | ----------------------------------------------- | ----------------------- |
+| `createChart`      | `highcharts/esm/highcharts` (UMD: `highcharts`) | `Highcharts.chart`      |
+| `createStockChart` | `highcharts/esm/highstock`                      | `Highcharts.stockChart` |
+| `createMapChart`   | `highcharts/esm/highmaps`                       | `Highcharts.mapChart`   |
+| `createGanttChart` | `highcharts/esm/highcharts-gantt`               | `Highcharts.ganttChart` |
+
+- The wrong module throws when the factory is called: `[solid-highcharts] Constructor
+  "stockChart" not found on Highcharts module.`
+- Highcharts modules (`highcharts/esm/modules/exporting`, `accessibility`, `boost`, ...) are
+  side-effect imports placed after the Highcharts import they extend. Import sorters reorder them
+  and break the chart: disable the rule on those lines. A series type whose module is missing
+  makes Highcharts throw error #17.
+
+## Core conventions
+
+- Every `Highcharts.Options` key is a prop (`title`, `series`, `xAxis`, `yAxis`, `chart`,
+  `plotOptions`, `tooltip`, `legend`, `navigator`, `rangeSelector`, `palette`, ...). The component's
+  own props are `class`, `style`, `ref`, `animation` and `onCreateChart`; nothing else.
+- Option props are tracked one by one. Any change calls
+  `chart.update(allCurrentOptions, true, true, animation)`: the chart is updated in place, never
+  created again. Writes in the same tick are batched into one update (next microtask; in tests
+  call `flush()` before asserting).
+- Updates are one-to-one: `series`, axes and annotations are matched against the new arrays, so an
+  item left out of the array is removed from the chart. Pass the full arrays every time.
+- An option that becomes `undefined` is left out of the update, so the chart keeps its previous
+  value. To turn something off, pass the value (`yAxis={{ visible: false }}`).
+- Highcharts settles some things only at creation: a `bar` series inverts the chart, `gauge` and
+  polar series shape it. If such series arrive later by update, set `chart={{ type: "bar" }}` or
+  `chart={{ inverted: true }}` from the start.
+- `animation` (`boolean | Partial<AnimationOptionsObject>`, default `true`; `undefined` also means
+  `true`) is how updates animate. Changing it alone runs an update with the current options.
+- `class` and `style` go to the container div, which always has the class `solid-highcharts`
+  (yours are added after it). Changing them never touches the chart.
+- `ref` takes any Solid ref (variable, callback, or an array of them) for the container
+  `HTMLDivElement`. Called once, after mount and before the chart is created in it.
+- `onCreateChart={(chart) => ...}` (Highcharts' `ChartCallbackFunction`) gives the
+  `Highcharts.Chart` instance; it is passed to the constructor as its callback and read once. Use
+  it for imperative calls: `chart.series[0].addPoint(...)`, `chart.xAxis[0].setExtremes(...)`,
+  `chart.reflow()`. It is the only way to reach the instance.
+- Event handlers are Highcharts options (`chart={{ events: { load() {} } }}`,
+  `plotOptions.series.point.events`). Signals read in them or in `onCreateChart` are read once,
+  untracked.
+- Stores: Highcharts reads option objects outside Solid's tracking, so nested store writes do not
+  reach the chart. Pass `deep(state.series)` (from `solid-js`), which tracks every nested value.
+- Every update re-reads every option prop: keep expensive derivations in a `createMemo`.
+- Unmounting the component calls `chart.destroy()`.
+
+## Sizing
+
+The library gives the container no size. Highcharts uses the container's width and its height, or
+400px when the container has none (or `chart={{ height }}`). Size the container with `class` or
+`style` (`style={{ height: "400px" }}`, `class="h-96 w-full"`). Highcharts 13 follows the system
+color scheme by default; pin it with `palette={{ colorScheme: "light" }}`.
+
+## Async data and errors
+
+```tsx
+import { createMemo, Errored } from "solid-js";
+
+const series = createMemo(() => fetchSeries(symbol())); // returns a Promise: no createResource
+
+<Errored fallback={(err, reset) => <button onClick={reset}>Retry ({String(err())})</button>}>
+  <Chart style={{ height: "400px" }} title={{ text: symbol() }} series={series()} />
+</Errored>;
+```
+
+- Any option may be a pending async value; anything inside `series` counts
+  (`series={[{ type: "line", data: points() }]}` is pending while `points()` is).
+- First load of `series`: the container shows a placeholder, the chart's frame (title, legend,
+  your other options) under Highcharts' loading label (text: `lang.loading`, look: `loading`). When
+  the series land the real chart is created with all options and replaces it. The placeholder
+  runs neither `onCreateChart` nor `chart.events`.
+- Refetch: the chart keeps its current series until the new ones land, with no label.
+  `isPending(() => series())` is true meanwhile (read it under a `<Loading>`).
+- The first value decides: a `series` that starts out `undefined` creates the chart right away,
+  and an async source attached later is a refetch.
+- A pending option other than `series` (`title`, `xAxis`, `chart`, ...) delays creating the chart;
+  until then the container is empty, so give it a height.
+- The chart reads options in an effect, so it never suspends a `<Loading>` around it. To show a
+  boundary fallback instead of the placeholder, read the value outside the chart:
+  `<Loading fallback={<Spinner />}>` around `<Show when={series()}>{(s) => <Chart series={s()} />}`.
+  A pending `class`/`style` does suspend (Solid renders them).
+- A rejected async option, or an error Highcharts throws while creating or updating (error #17),
+  goes to the nearest `<Errored>`. A loaded chart survives while the fallback shows; `reset()`
+  re-asks the source and brings the same chart back, updated. With no `<Errored>` above, Solid
+  halts the app (`REACTIVITY_HALTED`): wrap charts with async options in one.
+
+## SSR
+
+From npm the package ships a JSX build under the `solid` export condition
+(`@solidjs/vite-plugin`, SolidStart), so it renders on the server and hydrates: the server renders
+`<div class="solid-highcharts">` with your `class`/`style`, and the chart is created in that div in
+the browser. `ref` and `onCreateChart` run in the browser only. A streamed render waits for async
+series and sends them with the page (no placeholder); `renderToString` does not wait. Without the
+`solid` condition (other setups, or the JSR package, which has no export conditions) the build is
+browser-only: put the chart in its own module and load it with `clientOnly(() => import(...))`
+from `@solidjs/web`. Importing Highcharts itself on the server is fine.
+
+## Exports
+
+Factories: `createChart`, `createStockChart`, `createMapChart`, `createGanttChart`. Types:
+`HighchartsComponent`, `HighchartsComponentProps`. Everything else (`Options`, `Chart`,
+`SeriesOptionsType`, `AnimationOptionsObject`, ...) comes from `highcharts`.
+
+## Names that are not part of this API
+
+- `createChartComponent`, `HighchartsConstructor`, `HighchartsCoreModule` / `HighchartsStockModule`
+  / `HighchartsMapModule` / `HighchartsGanttModule`: internal, not exported (use the four
+  factories and `typeof Highcharts`).
+- Prebuilt components (`<Chart>`, `<StockChart>`, `<HighchartsChart>`) and option child components
+  (`<Series>`, `<Title>`, `<XAxis>`, from `@highcharts/react` or `react-jsx-highcharts`): make the
+  component with a factory; options are props.
+- `highcharts-react-official` names: `HighchartsReact`, the `highcharts` prop (pass the module to
+  the factory), `options={...}` (options are top-level props: `<Chart {...options} />`),
+  `constructorType` (pick the factory), `callback` (`onCreateChart`), `containerProps` (`class`,
+  `style`), `allowChartUpdate`, `immutable`, `updateArgs` (always
+  `update(options, true, true, animation)`), `ref.current.chart` (`ref` is the container div; use
+  `onCreateChart`).
+- Props that do not exist: `width`/`height` (size the container or use `chart.height`),
+  `isLoading`/`showLoading` (the placeholder is automatic; `chart.showLoading()` via
+  `onCreateChart`; the `loading` prop is Highcharts' label style option), `redraw`, `oneToOne`,
+  `onChartCreated`, `onLoad`, `onUpdate`, `onDestroy`.
+- Solid 1: `onMount`, `Suspense`, `ErrorBoundary`, `createResource`, `solid-js/web`,
+  `jsxImportSource: "solid-js"` (use `onSettled`, `Loading`, `Errored`, async `createMemo`,
+  `@solidjs/web`).
+
+Docs: README.md in this package's repo (https://github.com/dsnchz/solid-highcharts).
+Highcharts API reference at https://api.highcharts.com/highcharts/ applies to every option prop.

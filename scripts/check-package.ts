@@ -37,6 +37,7 @@ const PUBLISHED = [
   "dist/index.d.ts",
   "dist/index.js",
   "dist/index.jsx",
+  "llms.txt",
   "package.json",
 ];
 /** The packages each build may import (subpaths included). */
@@ -177,7 +178,7 @@ try {
   }
   await mkdir(join(jsr, "dist"), { recursive: true });
   await cp("dist/jsr", join(jsr, "dist/jsr"), { recursive: true });
-  for (const file of ["jsr.json", "README.md", "CHANGELOG.md", "LICENSE"]) {
+  for (const file of ["jsr.json", "README.md", "CHANGELOG.md", "LICENSE", "llms.txt"]) {
     await cp(file, join(jsr, file));
   }
   const publish = await $`${bin("jsr")} publish --dry-run --allow-dirty`

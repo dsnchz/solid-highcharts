@@ -268,6 +268,8 @@ const SalesChart = clientOnly(() => import("./SalesChart"));
 
 ## 🔧 API Reference
 
+For coding agents, the [agent cheatsheet](./llms.txt) is a dense summary of this API, shipped in the package on npm and JSR (`node_modules/@dschz/solid-highcharts/llms.txt`).
+
 ### Factories
 
 ```tsx
