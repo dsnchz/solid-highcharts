@@ -1,5 +1,11 @@
 # @dschz/solid-highcharts
 
+## 1.0.2
+
+### Patch Changes
+
+- b2f7056: The package ships an `llms.txt` agent cheatsheet, a dense summary of the API for coding agents, on npm and JSR.
+
 ## 1.0.1
 
 ### Patch Changes
