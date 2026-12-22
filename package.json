@@ -74,7 +74,7 @@
     "lint:fix": "eslint . --fix",
     "pkg:changeset": "changeset",
     "pkg:version": "changeset version && node scripts/sync-jsr-version.mjs && oxfmt jsr.json CHANGELOG.md",
-    "pkg:publish": "bun run build && npm publish",
+    "pkg:publish": "bun run build && changeset publish",
     "pkg:publish:jsr": "bun run build && bunx jsr publish",
     "serve": "vite preview",
     "start": "vite",
