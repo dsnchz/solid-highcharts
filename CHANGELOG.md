@@ -1,5 +1,13 @@
 # @dschz/solid-highcharts
 
+## 1.0.1
+
+### Patch Changes
+
+- Highcharts 13 is now required: the `highcharts` peer range is `^13.0.0` (was `>=12.0.1`), the same range on npm and JSR. On Highcharts 12, stay on 1.0.0, the last version that accepts it.
+
+  The JSR package is published again. 1.0.0 never reached JSR: the registry publishes only an exact version, `^` or `~` range, and refused `>=12.0.1`.
+
 ## 1.0.0
 
 ### Major Changes
